@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Portfolio Intelligence · Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Parchment palette — warm, restrained, editorial */
+  --canvas:  #f6f2eb;
+  --paper:   #faf8f4;
+  --panel:   #f0ebe1;
+  --panel2:  #e8e2d8;
+  --rule:    rgba(60,48,32,.08);
+  --rule2:   rgba(60,48,32,.14);
+  --ink:     #1e1a14;
+  --sub:     #5c5448;
+  --dim:     #9c9287;
+  --ghost:   #c4bdb3;
+
+  /* Status — muted, print-era palette */
+  --up:   #1a5c35; --up2:  #edf5f0;
+  --dn:   #7a1c1c; --dn2:  #fdf1f1;
+  --warn: #7a4e10; --warn2:#fdf5e8;
+  --neu:  #1e3d6e; --neu2: #edf2f9;
+  --gold: #8a6820; --gold2:#fdf5e0;
+
+  --r:  2px;
+  --sh: 0 1px 2px rgba(60,48,32,.06), 0 4px 16px rgba(60,48,32,.07);
+  --sh2:0 2px 8px rgba(60,48,32,.09), 0 12px 32px rgba(60,48,32,.10);
+
+  --f-display: 'Cormorant Garamond', 'Georgia', serif;
+  --f-body:    'Geist', -apple-system, sans-serif;
+  --f-mono:    'DM Mono', monospace;
+}
+
+* { box-sizing:border-box; margin:0; padding:0 }
+body {
+  font-family: var(--f-body);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ══ HEADER ══ */
+.hdr {
+  height: 52px;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 300;
+  flex-shrink: 0;
+}
+.hdr-brand {
+  font-family: var(--f-display);
+  font-size: 19px;
+  font-weight: 400;
+  color: #f0ebe0;
+  letter-spacing: .4px;
+  margin-right: 32px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hdr-brand em { font-style: italic; color: rgba(240,235,224,.42); }
+.brand-dot { width: 1px; height: 16px; background: rgba(255,255,255,.15); }
+.hdr-nav { display: flex; height: 100%; }
+.hn {
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: rgba(240,235,224,.38);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all .15s;
+  white-space: nowrap;
+  letter-spacing: .2px;
+}
+.hn:hover { color: rgba(240,235,224,.65); }
+.hn.active { color: #f0ebe0; border-bottom-color: #c9a96e; font-weight: 500; }
+.hn .bdg { margin-left:5px; background:var(--dn); color:#fff; font-size:8px; padding:1px 5px; border-radius:10px; font-family:var(--f-mono); }
+.hdr-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-meta { font-family:var(--f-mono); font-size:9px; color:rgba(240,235,224,.28); display:flex; align-items:center; gap:10px; }
+.live-dot { width:5px; height:5px; border-radius:50%; background:#4ade80; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.35} }
+.mode-pill { display:flex; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
+.mp-btn { padding:5px 12px; font-size:11px; color:rgba(240,235,224,.35); cursor:pointer; background:none; border:none; font-family:var(--f-body); transition:all .15s; }
+.mp-btn.active { background:rgba(255,255,255,.12); color:#f0ebe0; font-weight:500; }
+.demo-badge { background:var(--gold2); border:1px solid rgba(138,104,32,.2); color:var(--gold); font-family:var(--f-mono); font-size:9px; padding:3px 9px; border-radius:2px; letter-spacing:.5px; }
+
+/* ══ LAYOUT ══ */
+.app-body { display:flex; flex:1; overflow:hidden; }
+.sidebar { width:204px; flex-shrink:0; background:var(--panel); border-right:1px solid var(--rule2); display:flex; flex-direction:column; position:sticky; top:52px; height:calc(100vh - 52px); overflow-y:auto; }
+.content { flex:1; min-width:0; overflow-y:auto; height:calc(100vh - 52px); }
+.view { display:none; padding:22px 24px 56px; }
+.view.active { display:block; }
+
+/* ══ SIDEBAR ══ */
+.sb-sec { padding:16px 10px 4px; }
+.sb-lbl { font-size:9px; font-weight:500; text-transform:uppercase; letter-spacing:1.6px; color:var(--ghost); padding:0 9px; margin-bottom:5px; font-family:var(--f-mono); }
+.sb-item { display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:var(--r); cursor:pointer; transition:all .12s; margin-bottom:1px; font-size:12px; color:var(--sub); }
+.sb-item:hover { background:var(--panel2); color:var(--ink); }
+.sb-item.active { background:var(--ink); color:#f0ebe0; font-weight:500; }
+.si-ico { font-size:11px; width:16px; text-align:center; flex-shrink:0; }
+.si-bdg { margin-left:auto; font-family:var(--f-mono); font-size:9px; padding:1px 5px; border-radius:2px; background:var(--dn2); color:var(--dn); border:1px solid rgba(122,28,28,.12); }
+.sb-div { height:1px; background:var(--rule2); margin:8px 12px; }
+.co-item { display:flex; align-items:center; gap:7px; padding:5px 9px; border-radius:var(--r); cursor:pointer; transition:all .12s; margin-bottom:1px; }
+.co-item:hover { background:var(--panel2); }
+.co-item.active { background:var(--panel2); box-shadow:inset 2px 0 0 var(--ink); }
+.co-dot { width:5px; height:5px; border-radius:50%; flex-shrink:0; }
+.co-name { font-size:12px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--sub); }
+.co-item.active .co-name { color:var(--ink); font-weight:500; }
+.co-rw { font-family:var(--f-mono); font-size:9px; flex-shrink:0; }
+.sb-foot { margin-top:auto; padding:12px 14px; border-top:1px solid var(--rule2); }
+.sf-lbl { font-size:9px; color:var(--ghost); font-family:var(--f-mono); text-transform:uppercase; letter-spacing:.9px; }
+.sf-val { font-size:11px; color:var(--sub); margin-top:2px; }
+
+/* ══ CARDS & UTILS ══ */
+.card { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); overflow:hidden; box-shadow:var(--sh); }
+.ch { display:flex; align-items:center; justify-content:space-between; padding:9px 15px; border-bottom:1px solid var(--rule); background:var(--panel); }
+.ch-title { font-family:var(--f-mono); font-size:9px; font-weight:500; text-transform:uppercase; letter-spacing:1.1px; color:var(--dim); display:flex; align-items:center; gap:7px; }
+.ch-dot { width:3px; height:13px; border-radius:1px; flex-shrink:0; }
+.ch-note { font-family:var(--f-mono); font-size:9px; color:var(--ghost); }
+
+.page-top { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:20px; padding-bottom:14px; border-bottom:2px solid var(--rule2); }
+.pt-title { font-family:var(--f-display); font-size:28px; font-weight:400; color:var(--ink); letter-spacing:-.2px; line-height:1.1; }
+.pt-title em { font-style:italic; color:var(--sub); }
+.pt-sub { font-size:12px; color:var(--dim); margin-top:4px; font-weight:300; letter-spacing:.1px; }
+
+.mono { font-family:var(--f-mono); }
+.cg{color:var(--up)}.ca{color:var(--dn)}.cw{color:var(--warn)}.cm{color:var(--dim)}.cs{color:var(--sub)}
+.gold { color:var(--gold); }
+
+.pill { display:inline-flex; align-items:center; font-family:var(--f-mono); font-size:9px; padding:2px 7px; border-radius:2px; font-weight:500; letter-spacing:.2px; }
+.pg { background:var(--up2); color:var(--up); border:1px solid rgba(26,92,53,.14); }
+.pa { background:var(--dn2); color:var(--dn); border:1px solid rgba(122,28,28,.14); }
+.pw { background:var(--warn2); color:var(--warn); border:1px solid rgba(122,78,16,.14); }
+.pb { background:var(--neu2); color:var(--neu); border:1px solid rgba(30,61,110,.14); }
+.pm { background:var(--panel); color:var(--dim); border:1px solid var(--rule2); }
+
+.tag { font-family:var(--f-mono); font-size:9px; padding:2px 7px; border-radius:2px; display:inline-flex; align-items:center; gap:3px; }
+.tag-ev  { background:var(--neu2);  color:var(--neu);  }
+.tag-prod{ background:var(--up2);   color:var(--up);   }
+.tag-risk{ background:var(--dn2);   color:var(--dn);   }
+.tag-mkt { background:var(--warn2); color:var(--warn); }
+.tag-team{ background:#f4f0fb; color:#4c2889; }
+
+.flag-demo { background:var(--gold2); border:1px solid rgba(138,104,32,.18); color:var(--gold); font-family:var(--f-mono); font-size:9px; padding:2px 8px; border-radius:2px; letter-spacing:.4px; }
+.flag-real { background:var(--up2); border:1px solid rgba(26,92,53,.14); color:var(--up); font-family:var(--f-mono); font-size:9px; padding:2px 8px; border-radius:2px; }
+
+.sec-lbl { font-family:var(--f-mono); font-size:9px; font-weight:500; text-transform:uppercase; letter-spacing:1.2px; color:var(--dim); display:flex; align-items:center; gap:7px; margin-bottom:13px; }
+.sec-dot { width:3px; height:12px; border-radius:1px; }
+
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--rule2); border-radius:2px; }
+
+/* ══ KPI STRIP ══ */
+.kpi-strip { display:grid; gap:0; background:var(--rule2); border:1px solid var(--rule2); border-radius:var(--r); overflow:hidden; margin-bottom:20px; box-shadow:var(--sh); }
+.kc { background:var(--paper); padding:14px 18px; border-right:1px solid var(--rule); }
+.kc:last-child { border-right:none; }
+.kc-lbl { font-family:var(--f-mono); font-size:8.5px; text-transform:uppercase; letter-spacing:.9px; color:var(--dim); margin-bottom:7px; }
+.kc-val { font-family:var(--f-display); font-size:28px; line-height:1; color:var(--ink); font-weight:400; }
+.kc-sub { font-size:11px; color:var(--dim); margin-top:5px; font-weight:300; }
+
+/* ══ OVERVIEW ══ */
+.overview-layout { display:grid; grid-template-columns:1fr 262px; gap:14px; height:calc(100vh - 200px); min-height:440px; }
+.bubble-wrap { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--sh); }
+.bubble-footer { padding:8px 15px; border-top:1px solid var(--rule); display:flex; align-items:center; gap:16px; flex-shrink:0; background:var(--panel); }
+.bfl { font-family:var(--f-mono); font-size:9px; color:var(--dim); display:flex; align-items:center; gap:5px; }
+.bfl-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.ov-right { display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+.ov-legend { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); padding:14px 15px; box-shadow:var(--sh); }
+.ov-moic-list { display:flex; flex-direction:column; gap:9px; }
+.oml-item { display:flex; align-items:center; gap:9px; }
+.oml-av { width:22px; height:22px; border-radius:3px; display:flex; align-items:center; justify-content:center; font-family:var(--f-mono); font-size:8px; font-weight:500; flex-shrink:0; }
+.oml-name { font-size:12px; flex:1; color:var(--sub); }
+.oml-bar-wrap { width:54px; height:2px; background:var(--rule2); border-radius:1px; overflow:hidden; }
+.oml-bar { height:100%; border-radius:1px; }
+.oml-val { font-family:var(--f-mono); font-size:10px; font-weight:500; width:42px; text-align:right; flex-shrink:0; }
+.ov-alerts { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--sh); }
+.mini-alert { display:flex; gap:9px; padding:10px 13px; border-bottom:1px solid var(--rule); }
+.mini-alert:last-child { border-bottom:none; }
+.ma-stripe { width:2px; border-radius:1px; flex-shrink:0; align-self:stretch; min-height:28px; }
+.ma-body { flex:1; min-width:0; }
+.ma-co { font-family:var(--f-mono); font-size:8.5px; color:var(--dim); margin-bottom:2px; }
+.ma-title { font-size:12px; line-height:1.45; color:var(--ink); }
+
+/* ══ TOOLTIP ══ */
+.bubble-tooltip { position:fixed; background:var(--ink); border:1px solid rgba(255,255,255,.08); border-radius:var(--r); padding:13px 15px; font-size:12px; min-width:200px; box-shadow:0 4px 24px rgba(60,48,32,.3); z-index:400; pointer-events:none; display:none; }
+.bt-name { font-family:var(--f-display); font-size:16px; font-weight:400; margin-bottom:9px; color:#f0ebe0; }
+.bt-row { display:flex; justify-content:space-between; gap:12px; font-family:var(--f-mono); font-size:10px; margin-bottom:4px; }
+.bt-lbl { color:rgba(240,235,224,.38); }
+.bt-val { color:#f0ebe0; font-weight:500; }
+
+/* ══ PULSE ══ */
+.pulse-layout { display:grid; grid-template-columns:1fr 282px; gap:14px; }
+.fc { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); overflow:hidden; cursor:pointer; transition:box-shadow .15s, transform .15s; margin-bottom:12px; box-shadow:var(--sh); }
+.fc:hover { box-shadow:var(--sh2); transform:translateY(-1px); }
+.fc-stripe { height:2px; }
+.fc-head { display:flex; align-items:flex-start; gap:10px; padding:14px 16px 11px; border-bottom:1px solid var(--rule); }
+.fc-av { width:34px; height:34px; border-radius:4px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-family:var(--f-mono); font-size:10px; font-weight:500; }
+.fc-co { flex:1; min-width:0; }
+.fc-name { font-family:var(--f-display); font-size:17px; font-weight:400; line-height:1.2; }
+.fc-meta { font-family:var(--f-mono); font-size:9px; color:var(--dim); margin-top:3px; }
+.fc-mom { font-family:var(--f-mono); font-size:9px; padding:3px 9px; border-radius:2px; font-weight:500; flex-shrink:0; }
+.fc-update { padding:13px 16px; }
+.fc-date { font-family:var(--f-mono); font-size:9px; color:var(--dim); text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px; }
+.fc-headline { font-size:13px; font-weight:500; line-height:1.55; margin-bottom:8px; }
+.fc-body { font-size:12px; color:var(--sub); line-height:1.7; font-weight:300; }
+.fc-tags { display:flex; flex-wrap:wrap; gap:5px; padding:0 16px 12px; }
+.fc-action { display:flex; align-items:center; gap:6px; padding:9px 16px; border-top:1px solid var(--rule); background:var(--panel); font-size:11.5px; color:var(--sub); }
+
+.compact-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.cc { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); overflow:hidden; cursor:pointer; transition:box-shadow .13s, transform .13s; box-shadow:var(--sh); }
+.cc:hover { box-shadow:var(--sh2); transform:translateY(-1px); }
+.cc-head { display:flex; align-items:center; gap:8px; padding:11px 13px 9px; border-bottom:1px solid var(--rule); }
+.cc-av { width:24px; height:24px; border-radius:3px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-family:var(--f-mono); font-size:8.5px; font-weight:500; }
+.cc-name { font-family:var(--f-display); font-size:15px; font-weight:400; flex:1; }
+.cc-badge { font-family:var(--f-mono); font-size:9px; padding:2px 7px; border-radius:2px; flex-shrink:0; }
+.cc-body { padding:10px 13px; }
+.cc-latest { font-size:12px; color:var(--sub); line-height:1.6; margin-bottom:8px; font-weight:300; }
+.cc-tags { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px; }
+.cc-team { font-size:11px; color:var(--dim); padding-top:7px; border-top:1px solid var(--rule); }
+
+.alerts-col { display:flex; flex-direction:column; gap:12px; }
+.alert-block { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); overflow:hidden; box-shadow:var(--sh); }
+.ab-hdr { display:flex; align-items:center; gap:7px; padding:8px 13px; border-bottom:1px solid var(--rule); background:var(--panel); }
+.ab-dot { width:6px; height:6px; border-radius:50%; }
+.ab-lbl { font-family:var(--f-mono); font-size:9px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:var(--sub); }
+.ab-ct { margin-left:auto; font-family:var(--f-mono); font-size:9px; color:var(--dim); }
+.feed-item { display:flex; gap:9px; padding:11px 13px; border-bottom:1px solid var(--rule); }
+.feed-item:last-child { border-bottom:none; }
+.fb { width:2px; border-radius:1px; flex-shrink:0; align-self:stretch; min-height:32px; }
+.feed-body { flex:1; min-width:0; }
+.feed-co { font-family:var(--f-mono); font-size:9px; color:var(--dim); margin-bottom:3px; }
+.feed-title { font-size:12.5px; font-weight:500; margin-bottom:3px; line-height:1.4; }
+.feed-desc { font-size:11.5px; color:var(--sub); line-height:1.55; font-weight:300; }
+
+.sb-block2 { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); overflow:hidden; margin-bottom:12px; box-shadow:var(--sh); }
+.sb-btitle { padding:8px 13px; border-bottom:1px solid var(--rule); font-size:9px; font-weight:600; text-transform:uppercase; letter-spacing:.9px; color:var(--sub); font-family:var(--f-mono); background:var(--panel); }
+.sb-bbody { padding:11px 13px; }
+.pend-item { display:flex; align-items:flex-start; gap:8px; padding:7px 0; border-bottom:1px solid var(--rule); font-size:11.5px; }
+.pend-item:last-child { border-bottom:none; }
+.pi-icon { width:16px; flex-shrink:0; margin-top:1px; text-align:center; font-size:11px; }
+.pi-body { flex:1; color:var(--sub); line-height:1.5; font-weight:300; }
+.pi-co { font-family:var(--f-mono); font-size:9px; color:var(--dim); margin-bottom:1px; }
+
+/* ══ PERFORMANCE ══ */
+.ftbl { width:100%; border-collapse:collapse; }
+.ftbl thead tr { background:var(--panel); }
+.ftbl th { padding:9px 12px; text-align:left; font-family:var(--f-mono); font-size:8.5px; text-transform:uppercase; letter-spacing:.9px; color:var(--dim); border-bottom:2px solid var(--rule2); white-space:nowrap; font-weight:500; }
+.ftbl tbody tr { border-bottom:1px solid var(--rule); cursor:pointer; transition:background .1s; }
+.ftbl tbody tr:last-child { border-bottom:none; }
+.ftbl tbody tr:hover { background:var(--panel); }
+.ftbl td { padding:10px 12px; vertical-align:middle; font-size:12.5px; }
+.co-cell { display:flex; align-items:center; gap:8px; }
+.co-av2 { width:26px; height:26px; border-radius:3px; display:flex; align-items:center; justify-content:center; font-family:var(--f-mono); font-size:8.5px; font-weight:500; flex-shrink:0; }
+.co-nm { font-family:var(--f-display); font-weight:400; font-size:15px; }
+.co-sub2 { font-family:var(--f-mono); font-size:8.5px; color:var(--dim); margin-top:1px; }
+.rw-bar-wrap { display:flex; align-items:center; gap:6px; }
+.rw-track { width:34px; height:2px; background:var(--rule2); border-radius:1px; overflow:hidden; flex-shrink:0; }
+.rw-fill { height:100%; border-radius:1px; }
+.fn-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:14px; padding:12px 15px; background:var(--panel); border:1px solid var(--rule2); border-radius:var(--r); font-size:11.5px; color:var(--sub); line-height:1.7; font-weight:300; }
+.fn-title { font-family:var(--f-mono); font-size:8.5px; text-transform:uppercase; letter-spacing:.7px; color:var(--dim); display:block; margin-bottom:3px; }
+
+/* ══ DETAIL ══ */
+.detail-hdr { background:var(--paper); border:1px solid var(--rule2); border-radius:var(--r); padding:18px 20px; margin-bottom:14px; display:flex; align-items:flex-start; gap:14px; box-shadow:var(--sh); }
+.dh-av { width:46px; height:46px; border-radius:5px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-family:var(--f-mono); font-size:13px; font-weight:500; }
+.dh-name { font-family:var(--f-display); font-size:23px; font-weight:400; letter-spacing:-.1px; }
+.dh-full { font-size:12px; color:var(--dim); margin-top:3px; font-weight:300; }
+.dh-tags { display:flex; gap:5px; margin-top:8px; flex-wrap:wrap; }
+.dh-stats { display:grid; grid-template-columns:repeat(4,auto); gap:22px; align-self:center; margin-left:auto; }
+.ds-lbl { font-size:8.5px; color:var(--dim); font-family:var(--f-mono); text-transform:uppercase; letter-spacing:.6px; margin-bottom:4px; }
+.ds-val { font-family:var(--f-display); font-size:17px; font-weight:400; }
+.detail-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:13px; }
+.kpi-tbl { width:100%; border-collapse:collapse; }
+.kpi-tbl tr { border-bottom:1px solid var(--rule); }
+.kpi-tbl tr:last-child { border-bottom:none; }
+.kpi-tbl td { padding:8px 0; font-size:12.5px; }
+.kt-lbl { color:var(--sub); width:44%; font-weight:300; }
+.kt-val { font-family:var(--f-mono); font-weight:500; width:30%; }
+.kt-chg { text-align:right; }
+.chip-up   { background:var(--up2);   color:var(--up);   font-family:var(--f-mono); font-size:9px; padding:2px 7px; border-radius:2px; }
+.chip-dn   { background:var(--dn2);   color:var(--dn);   font-family:var(--f-mono); font-size:9px; padding:2px 7px; border-radius:2px; }
+.chip-flat { background:var(--panel); color:var(--dim);  font-family:var(--f-mono); font-size:9px; padding:2px 7px; border-radius:2px; }
+
+.tl { position:relative; padding-left:16px; }
+.tl::before { content:''; position:absolute; left:5px; top:8px; bottom:8px; width:1px; background:var(--rule2); }
+.tl-ev { position:relative; margin-bottom:13px; }
+.tl-dot { position:absolute; left:-13px; top:4px; width:8px; height:8px; border-radius:50%; border:2px solid var(--paper); box-shadow:0 0 0 1px var(--rule2); }
+.tl-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:2px; }
+.tl-title { font-size:12.5px; font-weight:500; line-height:1.4; flex:1; }
+.tl-date { font-family:var(--f-mono); font-size:9px; color:var(--dim); flex-shrink:0; }
+.tl-src { margin-top:4px; }
+.src-link { display:inline-flex; align-items:center; gap:3px; font-family:var(--f-mono); font-size:9px; color:var(--neu); background:var(--neu2); padding:2px 8px; border-radius:2px; text-decoration:none; border:1px solid rgba(30,61,110,.14); transition:all .13s; }
+.src-link:hover { background:#d8e6f5; }
+.src-link-int { color:var(--dim); background:var(--panel); border-color:var(--rule2); }
+
+.thesis { padding:9px 12px; border-radius:var(--r); margin-bottom:6px; border-left:3px solid transparent; }
+.thesis-v { background:var(--up2);   border-left-color:var(--up); }
+.thesis-w { background:var(--warn2); border-left-color:var(--warn); }
+.thesis-d { background:var(--dn2);   border-left-color:var(--dn); }
+.thesis-lbl  { font-size:12.5px; font-weight:500; margin-bottom:2px; }
+.thesis-body { font-size:12px; color:var(--sub); font-weight:300; }
+
+.src-tag { font-family:var(--f-mono); font-size:9px; padding:2px 7px; border-radius:2px; background:var(--panel); color:var(--dim); border:1px solid var(--rule2); }
+
+.kpi-collapse-btn { display:flex; align-items:center; gap:7px; padding:8px 11px; background:var(--neu2); border:1px solid rgba(30,61,110,.14); border-radius:var(--r); cursor:pointer; font-family:var(--f-mono); font-size:9.5px; color:var(--neu); width:100%; text-align:left; margin-bottom:10px; transition:all .14s; }
+.kpi-collapse-btn:hover { background:#d8e6f5; }
+.kpi-collapse-btn .arr { transition:transform .2s; font-size:9px; }
+.kpi-collapse-btn.open .arr { transform:rotate(90deg); }
+.kpi-collapsible { overflow:hidden; transition:max-height .3s ease, opacity .2s ease; }
+.kpi-collapsible.collapsed { max-height:0!important; opacity:0; margin:0; }
+.mgmt-notice { display:none; align-items:center; gap:7px; padding:8px 11px; background:var(--neu2); border:1px solid rgba(30,61,110,.14); border-radius:var(--r); margin-bottom:10px; color:var(--neu); font-family:var(--f-mono); font-size:9.5px; }
+body.mgmt-mode .mgmt-notice { display:flex; }
+body.mgmt-mode .kpi-collapsible { max-height:0!important; opacity:0; margin:0; }
+body.mgmt-mode .kpi-collapse-btn { display:flex; }
+body:not(.mgmt-mode) .kpi-collapse-btn { display:none; }
+
+/* ══ ALERTS ══ */
+.alerts-layout { display:grid; grid-template-columns:1fr 260px; gap:14px; }
+.agh { display:flex; align-items:center; gap:7px; padding:9px 0 6px; border-bottom:2px solid var(--rule2); margin-bottom:4px; }
+.agh-dot { width:6px; height:6px; border-radius:50%; }
+.agh-lbl { font-family:var(--f-mono); font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--sub); }
+.agh-ct { margin-left:auto; font-family:var(--f-mono); font-size:9px; color:var(--dim); }
+.rw-list { display:flex; flex-direction:column; gap:8px; }
+.rwl-item { display:flex; align-items:center; gap:6px; }
+.rwl-name { font-size:11.5px; width:66px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--sub); }
+.rwl-track { flex:1; height:2px; background:var(--rule2); border-radius:1px; overflow:hidden; }
+.rwl-fill { height:100%; border-radius:1px; }
+.rwl-val { font-family:var(--f-mono); font-size:9px; width:34px; text-align:right; flex-shrink:0; }
+</style>
+</head>
+<body>
+
+<div class="bubble-tooltip" id="tooltip">
+  <div class="bt-name" id="tt-name"></div>
+  <div class="bt-row"><span class="bt-lbl">营收增速</span><span class="bt-val" id="tt-rev"></span></div>
+  <div class="bt-row"><span class="bt-lbl">估值涨幅</span><span class="bt-val" id="tt-val"></span></div>
+  <div class="bt-row"><span class="bt-lbl">现金储备</span><span class="bt-val" id="tt-cash"></span></div>
+  <div class="bt-row"><span class="bt-lbl">MOIC</span><span class="bt-val" id="tt-moic"></span></div>
+  <div style="margin-top:6px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--dim)">点击查看公司详情 →</div>
+</div>
+
+<header class="hdr">
+  <div class="hdr-brand"><div class="brand-dot"></div>Portfolio <em>Intelligence</em></div>
+  <nav class="hdr-nav" id="nav">
+    <div class="hn active" data-view="overview">组合全景</div>
+    <div class="hn" data-view="pulse">动态快报</div>
+    <div class="hn" data-view="performance">Performance</div>
+    <div class="hn" data-view="detail">公司详情</div>
+    <div class="hn" data-view="alerts">预警中心 <span class="bdg">5</span></div>
+  </nav>
+  <div class="hdr-right">
+    <span class="demo-badge">DEMO</span>
+    <div class="hdr-meta">
+      <span><span class="live-dot"></span>数据截至 2026-03-31</span>
+    </div>
+
+  </div>
+</header>
+
+<div class="app-body">
+<aside class="sidebar">
+  <div class="sb-sec">
+    <div class="sb-lbl">视图</div>
+    <div class="sb-item active" data-view="overview"><span class="si-ico">◈</span>组合全景</div>
+    <div class="sb-item" data-view="pulse"><span class="si-ico">▤</span>动态快报</div>
+    <div class="sb-item" data-view="performance"><span class="si-ico">◎</span>Performance</div>
+    <div class="sb-item" data-view="alerts"><span class="si-ico">⚑</span>预警中心<span class="si-bdg">5</span></div>
+  </div>
+  <div class="sb-div"></div>
+  <div class="sb-sec">
+    <div class="sb-lbl">10 家被投</div>
+    <div class="co-item" data-co="alpha"><div class="co-dot" style="background:var(--up)"></div><span class="co-name">Project Alpha</span><span class="co-rw" style="color:var(--up);font-family:'IBM Plex Mono',monospace;font-size:9px">充裕</span></div>
+    <div class="co-item" data-co="beta"><div class="co-dot" style="background:var(--up)"></div><span class="co-name">Project Beta</span><span class="co-rw" style="color:var(--gold);font-family:'IBM Plex Mono',monospace;font-size:9px">IPO</span></div>
+    <div class="co-item" data-co="gamma"><div class="co-dot" style="background:var(--up)"></div><span class="co-name">Project Gamma</span><span class="co-rw" style="color:var(--up);font-family:'IBM Plex Mono',monospace;font-size:9px">充裕</span></div>
+    <div class="co-item" data-co="delta"><div class="co-dot" style="background:var(--up)"></div><span class="co-name">Project Delta</span><span class="co-rw" style="color:var(--up);font-family:'IBM Plex Mono',monospace;font-size:9px">充裕</span></div>
+    <div class="co-item" data-co="epsilon"><div class="co-dot" style="background:var(--up)"></div><span class="co-name">Project Epsilon</span><span class="co-rw" style="color:var(--up);font-family:'IBM Plex Mono',monospace;font-size:9px">充裕</span></div>
+    <div class="co-item" data-co="zeta"><div class="co-dot" style="background:var(--warn)"></div><span class="co-name">Project Zeta</span><span class="co-rw" style="color:var(--warn);font-family:'IBM Plex Mono',monospace;font-size:9px">36mo</span></div>
+    <div class="co-item" data-co="eta"><div class="co-dot" style="background:var(--warn)"></div><span class="co-name">Project Eta</span><span class="co-rw" style="color:var(--warn);font-family:'IBM Plex Mono',monospace;font-size:9px">16mo</span></div>
+    <div class="co-item" data-co="theta"><div class="co-dot" style="background:var(--warn)"></div><span class="co-name">Project Theta</span><span class="co-rw" style="color:var(--warn);font-family:'IBM Plex Mono',monospace;font-size:9px">13mo</span></div>
+    <div class="co-item" data-co="iota"><div class="co-dot" style="background:var(--up)"></div><span class="co-name">Project Iota</span><span class="co-rw" style="color:var(--up);font-family:'IBM Plex Mono',monospace;font-size:9px">35mo</span></div>
+    <div class="co-item" data-co="kappa"><div class="co-dot" style="background:var(--dn)"></div><span class="co-name">Project Kappa</span><span class="co-rw" style="color:var(--dn);font-family:'IBM Plex Mono',monospace;font-size:9px">7mo</span></div>
+  </div>
+  <div class="sb-foot">
+    <div class="sf-lbl">数据覆盖</div>
+    <div class="sf-val">10/10 财报已读取</div>
+  </div>
+</aside>
+
+<main class="content">
+
+<!-- ════ VIEW 0: PORTFOLIO OVERVIEW ════ -->
+<div id="view-overview" class="view active">
+  <div class="page-top">
+    <div>
+      <div class="pt-title">Portfolio <em>Overview</em></div>
+      <div class="pt-sub">横轴：营收增速 · 纵轴：估值涨幅（MOIC）· 气泡大小：现金储备 · 点击气泡查看详情</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="flag-demo">脱敏 DEMO</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--dim)">估值日 2026-03-31</span>
+    </div>
+  </div>
+
+  <div class="kpi-strip" style="grid-template-columns:repeat(5,1fr);margin-bottom:6px">
+    <div class="kc"><div class="kc-lbl">总投资成本</div><div class="kc-val">~$98M</div><div class="kc-sub">10 家被投公司</div></div>
+    <div class="kc" style="border-left:1px solid var(--rule)"><div class="kc-lbl">组合 MOIC</div><div class="kc-val gold">3.48×</div><div class="kc-sub">账面 ~$354M · 估值日参考</div></div>
+    <div class="kc" style="border-left:1px solid var(--rule)"><div class="kc-lbl">YTD 回报</div><div class="kc-val" style="color:#60a5fa">+79%</div><div class="kc-sub">期初→当前（含 Beta）</div></div>
+    <div class="kc" style="border-left:1px solid var(--rule)"><div class="kc-lbl">ITD 回报</div><div class="kc-val cg">+248%</div><div class="kc-sub">成立至今累计回报</div></div>
+    <div class="kc" style="border-left:1px solid var(--rule)"><div class="kc-lbl">最高单笔 MOIC</div><div class="kc-val gold">~18.3×</div><div class="kc-sub">Beta · 上市 · 最高单笔</div></div>
+  </div>
+  <div style="padding:5px 14px 12px;font-family:'DM Mono',monospace;font-size:9px;color:var(--dim)">
+    不含 Beta：MOIC ~1.79× · YTD +0.3% · ITD +79%
+  </div>
+
+  <div class="overview-layout">
+    <!-- Bubble Chart -->
+    <div class="bubble-wrap">
+      <div class="ch">
+        <div class="ch-title"><div class="ch-dot" style="background:var(--gold)"></div>营收增速 × 估值涨幅（MOIC）</div>
+        <div class="ch-note">气泡大小 = 现金储备规模 · 虚线区 = Pre-revenue</div>
+      </div>
+      <div style="flex:1;min-height:0;overflow:hidden">
+        <svg id="bubble-svg" viewBox="0 0 700 470" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block">
+          <defs>
+            <pattern id="grid" width="70" height="46" patternUnits="userSpaceOnUse">
+              <path d="M70 0L0 0 0 46" fill="none" stroke="rgba(60,48,32,0.05)" stroke-width="0.5"/>
+            </pattern>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <rect width="700" height="470" fill="url(#grid)"/>
+
+          <!-- Axes -->
+          <line x1="90" y1="30" x2="90" y2="400" stroke="rgba(60,48,32,0.2)" stroke-width="1"/>
+          <line x1="90" y1="400" x2="685" y2="400" stroke="rgba(60,48,32,0.2)" stroke-width="1"/>
+
+          <!-- Zero-growth line -->
+          <line x1="90" y1="262" x2="685" y2="262" stroke="rgba(60,48,32,0.08)" stroke-width="1" stroke-dasharray="5,4"/>
+          <text x="687" y="265" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">0%</text>
+
+          <!-- MOIC = 1× line -->
+          <line x1="90" y1="330" x2="685" y2="330" stroke="rgba(201,168,76,0.15)" stroke-width="1" stroke-dasharray="3,4"/>
+          <text x="687" y="333" font-family="IBM Plex Mono" font-size="8" fill="rgba(138,104,32,0.55)">1×</text>
+
+          <!-- Y labels (MOIC) -->
+          <text x="84" y="40"  text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">20×</text>
+          <text x="84" y="100" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">10×</text>
+          <text x="84" y="175" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">5×</text>
+          <text x="84" y="262" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">2×</text>
+          <text x="84" y="330" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="rgba(138,104,32,0.6)">1×</text>
+          <text x="84" y="400" text-anchor="end" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.32)">0.5×</text>
+
+          <!-- X labels (revenue growth) -->
+          <text x="138" y="415" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">Pre-rev</text>
+          <text x="230" y="415" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">0%</text>
+          <text x="350" y="415" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">+50%</text>
+          <text x="475" y="415" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">+100%</text>
+          <text x="615" y="415" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.38)">+175%+</text>
+
+          <!-- Axis labels -->
+          <text x="390" y="434" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(60,48,32,0.38)">营收增速 →</text>
+          <text x="22" y="262" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="rgba(60,48,32,0.38)" transform="rotate(-90,22,262)">估值涨幅 (MOIC) →</text>
+
+          <!-- Pre-rev zone -->
+          <rect x="93" y="38" width="90" height="362" rx="3" fill="rgba(60,48,32,0.02)" stroke="rgba(60,48,32,0.07)" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="138" y="394" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(60,48,32,0.32)">Pre-revenue</text>
+
+          <!-- Quadrant labels -->
+          <text x="555" y="56" font-family="IBM Plex Mono" font-size="8" fill="rgba(26,92,53,0.45)">高增长 · 高回报</text>
+          <text x="555" y="388" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.28)">高增长 · 低回报</text>
+          <text x="230" y="56" font-family="IBM Plex Mono" font-size="8" fill="rgba(60,48,32,0.28)">低增长 · 高回报</text>
+
+          <!--
+            X: Pre-rev=138  0%=230  中增速=350  高增速=475  极高增速=595
+            Y(MOIC log): 20×=40  ~19+×=42  10×=100  5×=175  ~3×=210  ~2.5×=228  2×=262  ~1.7×=275  ~1.2×=300  1×=330  0.5×=400
+            R: 偏紧~11-13  中等~16-20  充裕~24-36  超大~70+
+          -->
+
+          <!-- Beta: 高增速营收, 高MOIC, 大额现金 -->
+          <circle id="bub-beta" cx="595" cy="100" r="70" fill="rgba(138,104,32,0.08)" stroke="rgba(138,104,32,0.5)" stroke-width="1.5" stroke-dasharray="5,3" filter="url(#glow)" style="cursor:pointer"/>
+          <text x="595" y="94" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" font-weight="500" fill="rgba(138,104,32,0.92)" style="pointer-events:none">Beta ★ IPO</text>
+          <text x="595" y="106" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(138,104,32,0.7)" style="pointer-events:none">19×+ · 高增速</text>
+
+          <!-- Alpha: 早期商业化, 约3×, 充裕现金 -->
+          <circle id="bub-alpha" cx="155" cy="210" r="72" fill="rgba(30,61,110,0.07)" stroke="rgba(30,61,110,0.4)" stroke-width="1.5" filter="url(#glow)" style="cursor:pointer"/>
+          <text x="155" y="204" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" font-weight="500" fill="rgba(30,61,110,0.9)" style="pointer-events:none">Alpha</text>
+          <text x="155" y="216" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(30,61,110,0.6)" style="pointer-events:none">约 3× · 充裕现金</text>
+
+          <!-- Gamma: 强劲增长, 约1-2×, 充裕现金 -->
+          <circle id="bub-gamma" cx="360" cy="275" r="36" fill="rgba(26,92,53,0.09)" stroke="rgba(26,92,53,0.5)" stroke-width="1.5" style="cursor:pointer"/>
+          <text x="360" y="270" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" font-weight="500" fill="rgba(26,92,53,0.88)" style="pointer-events:none">Gamma</text>
+          <text x="360" y="280" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(26,92,53,0.6)" style="pointer-events:none">约 1-2× · 强劲增长</text>
+
+          <!-- Delta: 40%+增速, 1×, 充裕现金 -->
+          <circle id="bub-delta" cx="375" cy="330" r="24" fill="rgba(76,40,140,0.07)" stroke="rgba(76,40,140,0.35)" stroke-width="1.3" style="cursor:pointer"/>
+          <text x="375" y="325" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" font-weight="500" fill="rgba(76,40,140,0.85)" style="pointer-events:none">Delta</text>
+          <text x="375" y="334" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(76,40,140,0.55)" style="pointer-events:none">1× · 40%+增速</text>
+
+          <!-- Eta: 首年营收, 约2.5×, 中等现金 -->
+          <circle id="bub-eta" cx="238" cy="228" r="16" fill="rgba(138,104,32,0.08)" stroke="rgba(122,78,16,0.42)" stroke-width="1.2" style="cursor:pointer"/>
+          <text x="238" y="225" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" font-weight="500" fill="rgba(122,78,16,0.88)" style="pointer-events:none">Eta</text>
+          <text x="238" y="233" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(122,78,16,0.6)" style="pointer-events:none">约 2.5×</text>
+
+          <!-- Theta: 首年营收, 约1.2×, 偏紧现金 -->
+          <circle id="bub-theta" cx="265" cy="300" r="11" fill="rgba(122,78,16,0.07)" stroke="rgba(122,78,16,0.38)" stroke-width="1.2" style="cursor:pointer"/>
+          <text x="265" y="297" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" font-weight="500" fill="rgba(122,78,16,0.82)" style="pointer-events:none">Theta</text>
+          <text x="265" y="306" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(122,78,16,0.52)" style="pointer-events:none">约 1.2×</text>
+
+          <!-- Zeta: 营收下滑, 1×, 充裕现金 -->
+          <circle id="bub-zeta" cx="205" cy="330" r="25" fill="rgba(60,48,32,0.03)" stroke="rgba(60,48,32,0.2)" stroke-width="1.2" style="cursor:pointer"/>
+          <text x="205" y="326" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" font-weight="500" fill="rgba(255,255,255,0.45)" style="pointer-events:none">Zeta</text>
+          <text x="205" y="334" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(60,48,32,0.38)" style="pointer-events:none">1× · 同比下滑</text>
+
+          <!-- Epsilon: pre-rev, 1×, 充裕现金 -->
+          <circle id="bub-epsilon" cx="138" cy="315" r="28" fill="rgba(30,64,175,0.05)" stroke="rgba(30,64,175,0.2)" stroke-width="1" stroke-dasharray="3,3" style="cursor:pointer"/>
+          <text x="138" y="311" text-anchor="middle" font-family="IBM Plex Mono" font-size="8" fill="rgba(30,64,175,0.5)" style="pointer-events:none">Epsilon</text>
+          <text x="138" y="320" text-anchor="middle" font-family="IBM Plex Mono" font-size="7" fill="rgba(30,64,175,0.38)" style="pointer-events:none">充裕</text>
+
+          <!-- Iota: pre-rev, 1×, 充裕 -->
+          <circle id="bub-iota" cx="138" cy="358" r="10" fill="rgba(60,48,32,0.03)" stroke="rgba(60,48,32,0.2)" stroke-width="1" stroke-dasharray="3,3" style="cursor:pointer"/>
+          <text x="138" y="355" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(60,48,32,0.35)" style="pointer-events:none">Iota</text>
+          <text x="138" y="363" text-anchor="middle" font-family="IBM Plex Mono" font-size="6.5" fill="rgba(60,48,32,0.32)" style="pointer-events:none">充裕</text>
+
+          <!-- Kappa: pre-rev, 1×, ⚠警戒 -->
+          <circle id="bub-kappa" cx="138" cy="385" r="13" fill="rgba(122,28,28,0.09)" stroke="rgba(122,28,28,0.5)" stroke-width="1.5" style="cursor:pointer"/>
+          <text x="138" y="381" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(122,28,28,0.88)" style="pointer-events:none">Kappa ⚠</text>
+          <text x="138" y="390" text-anchor="middle" font-family="IBM Plex Mono" font-size="6.5" fill="rgba(122,28,28,0.6)" style="pointer-events:none">⚠ 警戒</text>
+
+          <!-- Size legend -->
+          <circle cx="555" cy="448" r="8"  fill="none" stroke="rgba(60,48,32,0.2)" stroke-width="1"/>
+          <circle cx="577" cy="448" r="16" fill="none" stroke="rgba(60,48,32,0.2)" stroke-width="1"/>
+          <circle cx="609" cy="448" r="24" fill="none" stroke="rgba(60,48,32,0.2)" stroke-width="1"/>
+          <text x="555" y="461" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(60,48,32,0.38)">$5M</text>
+          <text x="577" y="461" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(60,48,32,0.38)">$15M</text>
+          <text x="609" y="461" text-anchor="middle" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(60,48,32,0.38)">$50M+</text>
+          <text x="648" y="445" font-family="IBM Plex Mono" font-size="7.5" fill="rgba(60,48,32,0.32)">气泡=现金</text>
+        </svg>
+      </div>
+      <div class="bubble-footer">
+        <div class="bfl"><div class="bfl-dot" style="background:rgba(74,222,128,0.8)"></div>有营收且回报 >1×</div>
+        <div class="bfl"><div class="bfl-dot" style="background:rgba(201,168,76,0.8)"></div>上市 / 明星标的</div>
+        <div class="bfl"><div class="bfl-dot" style="background:rgba(248,113,113,0.8)"></div>预警</div>
+        <div class="bfl"><div class="bfl-dot" style="background:rgba(255,255,255,0.2)"></div>Pre-revenue</div>
+        <div style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--dim)">估值暂未更新的按成本列示（1×）</div>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="ov-right">
+      <!-- MOIC leaderboard -->
+      <div class="ov-legend">
+        <div class="sec-lbl" style="margin-bottom:10px"><div class="sec-dot" style="background:var(--gold)"></div>MOIC 排行</div>
+        <div class="ov-moic-list">
+          <div class="oml-item">
+            <div class="oml-av" style="background:rgba(201,168,76,.15);color:var(--gold)">β</div>
+            <div class="oml-name">Beta ★ IPO</div>
+            <div class="oml-bar-wrap"><div class="oml-bar" style="width:100%;background:var(--gold)"></div></div>
+            <div class="oml-val gold">~18.3×</div>
+          </div>
+          <div class="oml-item">
+            <div class="oml-av" style="background:rgba(30,58,95,.1);color:#60a5fa">α</div>
+            <div class="oml-name">Alpha</div>
+            <div class="oml-bar-wrap"><div class="oml-bar" style="width:16%;background:#60a5fa"></div></div>
+            <div class="oml-val" style="color:#60a5fa">3.48×</div>
+          </div>
+          <div class="oml-item">
+            <div class="oml-av" style="background:rgba(201,168,76,.1);color:var(--gold)">η</div>
+            <div class="oml-name">Eta</div>
+            <div class="oml-bar-wrap"><div class="oml-bar" style="width:13%;background:var(--up)"></div></div>
+            <div class="oml-val cg">2.79×</div>
+          </div>
+          <div class="oml-item">
+            <div class="oml-av" style="background:rgba(20,83,45,.1);color:#4ade80">γ</div>
+            <div class="oml-name">Gamma</div>
+            <div class="oml-bar-wrap"><div class="oml-bar" style="width:9%;background:var(--up)"></div></div>
+            <div class="oml-val cw">~1.79×</div>
+          </div>
+          <div class="oml-item">
+            <div class="oml-av" style="background:rgba(251,146,60,.12);color:#fb923c">θ</div>
+            <div class="oml-name">Theta</div>
+            <div class="oml-bar-wrap"><div class="oml-bar" style="width:6%;background:var(--warn)"></div></div>
+            <div class="oml-val cw">~1.15×</div>
+          </div>
+          <div class="oml-item">
+            <div class="oml-av" style="background:var(--panel);color:var(--dim)">δ+</div>
+            <div class="oml-name">其余 5 笔</div>
+            <div class="oml-bar-wrap"><div class="oml-bar" style="width:5%;background:var(--dim)"></div></div>
+            <div class="oml-val cm">1.0×</div>
+          </div>
+        </div>
+      </div>
+      <!-- Quick alerts -->
+      <div class="ov-alerts">
+        <div class="ch" style="flex-shrink:0">
+          <div class="ch-title"><div class="ch-dot" style="background:var(--dn)"></div>预警快览</div>
+          <span onclick="showView('alerts')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--neu);cursor:pointer">查看全部 →</span>
+        </div>
+        <div style="overflow-y:auto;flex:1">
+          <div class="mini-alert">
+            <div class="ma-stripe" style="background:var(--dn)"></div>
+            <div class="ma-body">
+              <div class="ma-co">P0 · Project Kappa</div>
+              <div class="ma-title">流动现金约 $3.1M，大额资金锁定，runway 约 6.7 个月</div>
+            </div>
+          </div>
+          <div class="mini-alert">
+            <div class="ma-stripe" style="background:var(--dn)"></div>
+            <div class="ma-body">
+              <div class="ma-co">P0 · Project Alpha</div>
+              <div class="ma-title">短期借款 Q4 骤增 +142%，性质待核实</div>
+            </div>
+          </div>
+          <div class="mini-alert">
+            <div class="ma-stripe" style="background:var(--warn)"></div>
+            <div class="ma-body">
+              <div class="ma-co">P1 · Project Gamma</div>
+              <div class="ma-title">库存 +184%，专利诉讼扩展至美国</div>
+            </div>
+          </div>
+          <div class="mini-alert">
+            <div class="ma-stripe" style="background:var(--warn)"></div>
+            <div class="ma-body">
+              <div class="ma-co">P1 · Project Zeta</div>
+              <div class="ma-title">营收 YoY -17%，商业化路径不清晰</div>
+            </div>
+          </div>
+          <div class="mini-alert">
+            <div class="ma-stripe" style="background:var(--warn)"></div>
+            <div class="ma-body">
+              <div class="ma-co">P1 · Project Theta</div>
+              <div class="ma-title">应收账款约占营收 46%，收款风险</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ VIEW 1: PULSE + ALERTS ════ -->
+<div id="view-pulse" class="view">
+  <div class="page-top">
+    <div><div class="pt-title">Portfolio <em>Pulse</em></div><div class="pt-sub">10 家被投公司 · 业务动态 · 点击卡片查看详情</div></div>
+    <span class="flag-demo">脱敏 DEMO</span>
+  </div>
+  <div class="pulse-layout">
+    <div class="pulse-main">
+      <div class="kpi-strip" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+        <div class="kc"><div class="kc-lbl">势头向上</div><div class="kc-val cg">4</div><div class="kc-sub">4 家势头向好</div></div>
+        <div class="kc"><div class="kc-lbl">需关注动向</div><div class="kc-val cw">4</div><div class="kc-sub">4 家需关注跟进</div></div>
+        <div class="kc">
+          <div class="kc-lbl">重要事件（近 90 天）</div>
+          <div class="kc-val">6</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">
+            <span onclick="openDetail('alpha')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;background:rgba(30,58,95,.1);color:#60a5fa;cursor:pointer;border:1px solid rgba(46,109,164,.25)" title="Alpha 三轮融资">融资 3</span>
+            <span onclick="openDetail('beta')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;background:rgba(201,168,76,.12);color:var(--gold);cursor:pointer;border:1px solid rgba(201,168,76,.25)" title="Beta 港股上市">IPO 1</span>
+            <span onclick="openDetail('gamma')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;background:rgba(127,29,29,.1);color:#f87171;cursor:pointer;border:1px solid rgba(192,57,43,.25)" title="Gamma 专利诉讼">诉讼 1</span>
+            <span onclick="openDetail('gamma')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;background:rgba(20,83,45,.1);color:#4ade80;cursor:pointer;border:1px solid rgba(45,122,79,.25)" title="Gamma 新品发布">新品 1</span>
+          </div>
+        </div>
+        <div class="kc">
+          <div class="kc-lbl">信息盲区</div>
+          <div class="kc-val cw">5 家</div>
+          <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:5px">
+            <span onclick="openDetail('epsilon')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:1px 6px;border-radius:3px;background:var(--panel);color:var(--dim);cursor:pointer;border:1px solid var(--rule2)">Epsilon</span>
+            <span onclick="openDetail('zeta')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:1px 6px;border-radius:3px;background:var(--panel);color:var(--dim);cursor:pointer;border:1px solid var(--rule2)">Zeta</span>
+            <span onclick="openDetail('iota')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:1px 6px;border-radius:3px;background:var(--panel);color:var(--dim);cursor:pointer;border:1px solid var(--rule2)">Iota</span>
+            <span onclick="openDetail('kappa')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:1px 6px;border-radius:3px;background:rgba(127,29,29,.1);color:#f87171;cursor:pointer;border:1px solid rgba(192,57,43,.25)">Kappa ⚠</span>
+            <span onclick="openDetail('theta')" style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:1px 6px;border-radius:3px;background:var(--panel);color:var(--dim);cursor:pointer;border:1px solid var(--rule2)">Theta</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-lbl"><div class="sec-dot" style="background:var(--up)"></div>聚光灯 · 势头最强</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div class="fc" onclick="openDetail('alpha')">
+          <div class="fc-stripe" style="background:var(--neu)"></div>
+          <div class="fc-head"><div class="fc-av" style="background:rgba(30,58,95,.1);color:#60a5fa">α</div><div class="fc-co"><div class="fc-name">Project Alpha</div><div class="fc-meta">CN · AI 大模型 · Series B+→C</div></div><div class="fc-mom" style="background:rgba(20,83,45,.1);color:#4ade80">↑ 强劲</div></div>
+          <div class="fc-update">
+            <div class="fc-date">最新动态 · 2026-03</div>
+            <div class="fc-headline">三个月内完成三轮融资，估值从早期大幅提升，正接触知名投行推进 IPO</div>
+            <div class="fc-body">旗舰推理模型在多项基准测试中领先海外头部产品，API 海外收入快速增长，付费用户快速增长。</div>
+          </div>
+          <div class="fc-tags"><span class="tag tag-ev">三轮融资</span><span class="tag tag-prod">推理模型领先</span><span class="tag tag-mkt">海外 API +4×</span><span class="tag tag-risk">短债 +142%</span></div>
+          <div class="fc-action">→ 核实短债结构；评估新轮 follow-on</div>
+        </div>
+        <div class="fc" onclick="openDetail('gamma')">
+          <div class="fc-stripe" style="background:var(--up)"></div>
+          <div class="fc-head"><div class="fc-av" style="background:rgba(20,83,45,.1);color:#4ade80">γ</div><div class="fc-co"><div class="fc-name">Project Gamma</div><div class="fc-meta">CN/US · XR 硬件 · Series B</div></div><div class="fc-mom" style="background:rgba(20,83,45,.1);color:#4ade80">↑ 强劲</div></div>
+          <div class="fc-update">
+            <div class="fc-date">最新动态 · 2026-02</div>
+            <div class="fc-headline">半年内完成两轮大额融资，美国市占率第一（第三方数据），竞对专利诉讼已扩展至美国</div>
+            <div class="fc-body">最新旗舰产品进驻美国主流渠道，与头部芯片公司及顶尖高校建立技术合作。月收入全年大幅增长。</div>
+          </div>
+          <div class="fc-tags"><span class="tag tag-ev">$200M 融资</span><span class="tag tag-prod">新品上市</span><span class="tag tag-mkt">US 市占率 #1</span><span class="tag tag-risk">专利诉讼</span></div>
+          <div class="fc-action">→ 跟进诉讼进展；探讨内容协同机会</div>
+        </div>
+      </div>
+
+      <div class="sec-lbl"><div class="sec-dot" style="background:var(--gold)"></div>重大事件</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div class="fc" onclick="openDetail('beta')">
+          <div class="fc-stripe" style="background:var(--gold)"></div>
+          <div class="fc-head"><div class="fc-av" style="background:rgba(201,168,76,.15);color:var(--gold)">β</div><div class="fc-co"><div class="fc-name">Project Beta ★</div><div class="fc-meta">CN · AI 多模态 · 港股上市</div></div><div class="fc-mom" style="background:rgba(201,168,76,.15);color:var(--gold)">★ 已上市</div></div>
+          <div class="fc-update">
+            <div class="fc-date">里程碑 · 2026-01</div>
+            <div class="fc-headline">港交所上市，估值日收盘价较发行价涨 542%，我方 投资账面大幅增值，MOIC 约 19×+</div>
+            <div class="fc-body">全年营收高速增长，毛利率显著提升，国际市场收入占比 70%+。新模型发布后调用量大幅增长。</div>
+          </div>
+          <div class="fc-tags"><span class="tag tag-ev">港股 IPO ★</span><span class="tag tag-prod">新模型发布</span><span class="tag tag-mkt">全球 2 亿用户</span></div>
+          <div class="fc-action">→ 账面估值已更新；订阅港交所季报</div>
+        </div>
+        <div class="fc" onclick="openDetail('delta')">
+          <div class="fc-stripe" style="background:var(--neu)"></div>
+          <div class="fc-head"><div class="fc-av" style="background:rgba(139,92,246,.15);color:#c4b5fd">δ</div><div class="fc-co"><div class="fc-name">Project Delta</div><div class="fc-meta">SG · AI 工具 · Seed</div></div><div class="fc-mom" style="background:rgba(30,58,95,.1);color:#60a5fa">↗ 稳健</div></div>
+          <div class="fc-update">
+            <div class="fc-date">业务现状 · 2025-12</div>
+            <div class="fc-headline">旗舰产品月访问量百万级，高速增长，已接入全主流 AI 模型；营收超预期，现金储备充裕</div>
+            <div class="fc-body">订阅制产品贡献 95% 营收，平台竞争（浏览器内置 AI）是主要风险。与我方 AI 能力有协同切入点。</div>
+          </div>
+          <div class="fc-tags"><span class="tag tag-mkt">月访问 120 万 +48%</span><span class="tag tag-risk">单产品依赖</span><span class="tag tag-ev">协同潜力</span></div>
+          <div class="fc-action">→ 探讨将我方 AI 能力导入合作路径</div>
+        </div>
+      </div>
+
+      <div class="sec-lbl"><div class="sec-dot" style="background:var(--sub)"></div>其他公司动态</div>
+      <div class="compact-grid">
+        <div class="cc" onclick="openDetail('eta')">
+          <div class="cc-head"><div class="cc-av" style="background:rgba(201,168,76,.1);color:var(--gold)">η</div><div class="cc-name">Project Eta</div><div class="cc-badge pg">↑ 增长</div></div>
+          <div class="cc-body"><div class="cc-latest">FY2025 首年营收约 $109 万，年内融资约 $490 万，现金大幅提升。B2B SaaS 模式，毛利约 49%。</div><div class="cc-tags"><span class="tag tag-ev">年内获投资</span><span class="tag tag-prod">B2B SaaS</span></div><div class="cc-team">管理费用偏高，规模化前需控费</div></div>
+        </div>
+        <div class="cc" onclick="openDetail('theta')">
+          <div class="cc-head"><div class="cc-av" style="background:rgba(251,146,60,.12);color:#fb923c">θ</div><div class="cc-name">Project Theta</div><div class="cc-badge pg">↑ 商业化</div></div>
+          <div class="cc-body"><div class="cc-latest">首年营收约 ¥212万，净亏损仅 ¥11万，年内融资约 ¥270万。AI 教育方向。</div><div class="cc-tags"><span class="tag tag-prod">AI 教育</span><span class="tag tag-risk">AR 账期偏长</span></div><div class="cc-team">应收账款占营收 49%，需跟进收款</div></div>
+        </div>
+        <div class="cc" onclick="openDetail('zeta')">
+          <div class="cc-head"><div class="cc-av" style="background:var(--rule2);color:var(--sub)">ζ</div><div class="cc-name">Project Zeta</div><div class="cc-badge pw">→ 观察</div></div>
+          <div class="cc-body"><div class="cc-latest">获股东注资约 $15M，现金充裕 36 个月。但营收 YoY 下滑 17%，运营费用增长 169%。</div><div class="cc-tags"><span class="tag tag-ev">获注资</span><span class="tag tag-risk">营收下滑</span></div><div class="cc-team">媒体曝光极低，建议增加接触频次</div></div>
+        </div>
+        <div class="cc" onclick="openDetail('iota')">
+          <div class="cc-head"><div class="cc-av" style="background:var(--rule2);color:var(--dim)">ι</div><div class="cc-name">Project Iota</div><div class="cc-badge pm">· 研发</div></div>
+          <div class="cc-body"><div class="cc-latest">零收入，年内获融资约 $164 万，Cash+理财约 $116 万，35 个月 runway。AI 硬件方向。</div><div class="cc-tags"><span class="tag tag-prod">AI 硬件</span><span class="tag tag-ev">年内获投</span></div><div class="cc-team">深圳团队，公开信息极少</div></div>
+        </div>
+        <div class="cc" onclick="openDetail('epsilon')">
+          <div class="cc-head"><div class="cc-av" style="background:rgba(30,58,95,.1);color:#60a5fa">ε</div><div class="cc-name">Project Epsilon</div><div class="cc-badge pw">? 待核实</div></div>
+          <div class="cc-body"><div class="cc-latest">首个报告期零营收，现金充裕。最大支出为不明性质服务费，信息透明度低。</div><div class="cc-tags"><span class="tag tag-risk">零营收 · 待核查</span></div><div class="cc-team">美国注册，团队背景待核实</div></div>
+        </div>
+      </div>
+
+      <!-- Kappa alert -->
+      <div style="margin-top:12px">
+        <div class="sec-lbl"><div class="sec-dot" style="background:var(--dn)"></div>需跟进</div>
+        <div class="fc" onclick="openDetail('kappa')" style="border-color:rgba(192,57,43,.3)">
+          <div class="fc-stripe" style="background:var(--dn)"></div>
+          <div class="fc-head"><div class="fc-av" style="background:var(--dn2);color:#f87171">κ</div><div class="fc-co"><div class="fc-name">Project Kappa</div><div class="fc-meta">HK · PropTech · Seed · 成立约 3 个月</div></div><div class="fc-mom" style="background:rgba(127,29,29,.1);color:#f87171">⚠ 流动性</div></div>
+          <div class="fc-update">
+            <div class="fc-date">风险信号 · 2025-12</div>
+            <div class="fc-headline">$20M 资金被锁入非流动定存，液态现金仅 ⚠ 警戒，月 burn ~$37K，runway 约 7.5 个月，零营收</div>
+            <div class="fc-body">整体资产负债结构依赖股东借款，定存质押安排不明。无媒体曝光，团队背景不透明。需立即核实融资安排。</div>
+          </div>
+          <div class="fc-tags"><span class="tag tag-risk">液态现金 ⚠ 警戒</span><span class="tag tag-risk">定存用途不明</span><span class="tag tag-risk">零营收</span></div>
+          <div class="fc-action" style="color:#f87171">→ 尽快联系创始人，核实锁定资产安排和下轮融资计划</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerts column -->
+    <div class="alerts-col">
+      <div class="alert-block">
+        <div class="ab-hdr"><div class="ab-dot" style="background:var(--dn)"></div><span class="ab-lbl">P0 · 立即跟进</span><span class="ab-ct">2 项</span></div>
+        <div class="feed-item">
+          <div class="fb" style="background:var(--dn)"></div>
+          <div class="feed-body">
+            <div class="feed-co">Project Kappa · HK · Seed</div>
+            <div class="feed-title">流动现金约 $3.1M，大额资金锁定，runway 约 6.7 个月</div>
+            <div class="feed-desc">月均 burn ~$37K，成立仅约 3 个月即出现流动性风险，股东借款全额入负债表。</div>
+          </div>
+        </div>
+        <div class="feed-item">
+          <div class="fb" style="background:var(--dn)"></div>
+          <div class="feed-body">
+            <div class="feed-co">Project Alpha · CN · Series B+</div>
+            <div class="feed-title">短期借款约 $288M，YoY 大幅增加，结构性财务风险</div>
+            <div class="feed-desc">现金充裕，但短债大幅上升的性质待核实，需了解偿还安排。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-block">
+        <div class="ab-hdr"><div class="ab-dot" style="background:var(--warn)"></div><span class="ab-lbl">P1 · 本季跟进</span><span class="ab-ct">3 项</span></div>
+        <div class="feed-item">
+          <div class="fb" style="background:var(--warn)"></div>
+          <div class="feed-body">
+            <div class="feed-co">Project Gamma · CN/US</div>
+            <div class="feed-title">库存约 $26M，竞对专利诉讼扩展至美国</div>
+            <div class="feed-desc">约 7 个月库存悬挂，XR 硬件迭代快，减值风险高；诉讼德国已有临时禁令。</div>
+          </div>
+        </div>
+        <div class="feed-item">
+          <div class="fb" style="background:var(--warn)"></div>
+          <div class="feed-body">
+            <div class="feed-co">Project Zeta · HK</div>
+            <div class="feed-title">营收 YoY -17%，Opex 大幅扩张</div>
+            <div class="feed-desc">现金充裕 36mo，但商业化路径不清晰，需了解 2026 增长计划。</div>
+          </div>
+        </div>
+        <div class="feed-item">
+          <div class="fb" style="background:var(--warn)"></div>
+          <div class="feed-body">
+            <div class="feed-co">Project Theta · CN</div>
+            <div class="feed-title">应收账款占营收 49%，毛利率 22.5%</div>
+            <div class="feed-desc">需核查账龄结构和客户集中度，收款风险较高。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sb-block2">
+        <div class="sb-btitle">期末现金排行</div>
+        <div class="sb-bbody">
+          <div class="rw-list">
+            <div class="rwl-item"><span class="rwl-name ca">Kappa</span><div class="rwl-track"><div class="rwl-fill" style="width:2%;background:var(--dn)"></div></div><span class="rwl-val ca mono" style="font-size:9px">$3.1M⚠</span></div>
+            <div class="rwl-item"><span class="rwl-name cw">Theta</span><div class="rwl-track"><div class="rwl-fill" style="width:9%;background:var(--warn)"></div></div><span class="rwl-val cw mono" style="font-size:9px">~$1.4M</span></div>
+            <div class="rwl-item"><span class="rwl-name cm">Iota</span><div class="rwl-track"><div class="rwl-fill" style="width:5%;background:var(--dim)"></div></div><span class="rwl-val mono cm" style="font-size:9px">~¥111万</span></div>
+            <div class="rwl-item"><span class="rwl-name cw">Eta</span><div class="rwl-track"><div class="rwl-fill" style="width:22%;background:var(--warn)"></div></div><span class="rwl-val cw mono" style="font-size:9px">~$4.9M</span></div>
+            <div class="rwl-item"><span class="rwl-name cg">Delta</span><div class="rwl-track"><div class="rwl-fill" style="width:50%;background:var(--up)"></div></div><span class="rwl-val cg mono" style="font-size:9px">充裕</span></div>
+            <div class="rwl-item"><span class="rwl-name cg">Zeta</span><div class="rwl-track"><div class="rwl-fill" style="width:52%;background:var(--up)"></div></div><span class="rwl-val cg mono" style="font-size:9px">充裕</span></div>
+            <div class="rwl-item"><span class="rwl-name cg">Epsilon</span><div class="rwl-track"><div class="rwl-fill" style="width:68%;background:var(--up)"></div></div><span class="rwl-val cg mono" style="font-size:9px">充裕</span></div>
+            <div class="rwl-item"><span class="rwl-name cg">Gamma</span><div class="rwl-track"><div class="rwl-fill" style="width:100%;background:var(--up)"></div></div><span class="rwl-val cg mono" style="font-size:9px">充裕</span></div>
+          </div>
+          <div style="margin-top:8px;font-size:9px;color:var(--dim);font-family:'IBM Plex Mono',monospace">Alpha / Beta 充裕 A+ 级 · 不在此比例尺</div>
+        </div>
+      </div>
+
+      <div class="sb-block2">
+        <div class="sb-btitle">待核实事项</div>
+        <div class="sb-bbody" style="padding:8px 12px">
+          <div class="pend-item"><div class="pi-icon" style="color:var(--dn)">!</div><div><div class="pi-co">Alpha</div><div class="pi-body">短期借款约 $288M，YoY 大幅增加，性质和偿还安排</div></div></div>
+          <div class="pend-item"><div class="pi-icon" style="color:var(--warn)">?</div><div><div class="pi-co">Epsilon</div><div class="pi-body">约 $579K 服务费，受益方</div></div></div>
+          <div class="pend-item"><div class="pi-icon" style="color:var(--warn)">?</div><div><div class="pi-co">Kappa</div><div class="pi-body">约 $21M 定存锁定，用途和质押安排</div></div></div>
+          <div class="pend-item" style="border:none"><div class="pi-icon" style="color:var(--warn)">?</div><div><div class="pi-co">Delta</div><div class="pi-body">入投结构待确认</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ VIEW 2: PERFORMANCE ════ -->
+<div id="view-performance" class="view">
+  <div class="page-top">
+    <div><div class="pt-title">Performance <em>Overview</em></div><div class="pt-sub">投资回报 · 业务健康 · USD 统一（CNY÷7.3 · HKD×0.128）</div></div>
+    <div style="text-align:right;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--dim);line-height:1.9">估值日 2026-03-31<br><span class="flag-demo">脱敏 DEMO</span></div>
+  </div>
+  <div class="kpi-strip" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kc"><div class="kc-lbl">总投资成本</div><div class="kc-val">~$98M</div><div class="kc-sub">10 家被投公司</div></div>
+    <div class="kc" style="border-left:1px solid var(--rule)"><div class="kc-lbl">组合 MOIC</div><div class="kc-val gold">3.48×</div><div class="kc-sub">不含Beta：~1.79×</div></div>
+    <div class="kc" style="border-left:1px solid var(--rule)"><div class="kc-lbl">YTD（含 Beta）</div><div class="kc-val" style="color:#60a5fa">+79%</div><div class="kc-sub">不含Beta：+0.3%</div></div>
+    <div class="kc" style="border-left:1px solid var(--rule)"><div class="kc-lbl">ITD 回报</div><div class="kc-val cg">+248%</div><div class="kc-sub">不含Beta：+79%</div></div>
+    <div class="kc" style="border-left:1px solid var(--rule)"><div class="kc-lbl">预警项目</div><div class="kc-val ca">1 家</div><div class="kc-sub">Kappa · ~6.7mo ⚠</div></div>
+  </div>
+  <div class="card" style="margin-top:0">
+    <div class="ch"><div class="ch-title"><div class="ch-dot" style="background:var(--neu)"></div>逐公司明细 · USD 统一 · 综合评分红黄绿灯</div><div class="ch-note">CNY÷7.3 · HKD×0.128 · 点击行查看详情</div></div>
+    <div style="overflow-x:auto">
+      <table class="ftbl">
+        <thead><tr><th>项目</th><th>行业</th><th>FY25 营收</th><th>YoY</th><th>净亏损</th><th>现金</th><th>Runway</th><th>MOIC</th><th>营收</th><th>现金健康</th><th>商业化</th><th>综合</th></tr></thead>
+        <tbody>
+          <tr onclick="openDetail('beta')"><td><div class="co-cell"><div class="co-av2" style="background:rgba(201,168,76,.15);color:var(--gold)">β</div><div><div class="co-nm">Beta ★</div><div class="co-sub2">CN · IPO</div></div></div></td><td class="mono cm" style="font-size:11px">AI 多模态</td><td class="mono cg">~$77.6M</td><td class="mono cg">高速增长</td><td class="mono ca">高研发投入</td><td class="mono cg">充裕 A+</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:100%;background:var(--up)"></div></div><span class="mono cg" style="font-size:10px">充裕</span></div></td><td class="mono gold" style="font-weight:700">~18.3×</td><td>🟢</td><td>🟢</td><td>🟢</td><td>🟢</td></tr>
+          <tr onclick="openDetail('gamma')"><td><div class="co-cell"><div class="co-av2" style="background:rgba(20,83,45,.1);color:#4ade80">γ</div><div><div class="co-nm">Gamma</div><div class="co-sub2">CN/US · B</div></div></div></td><td class="mono cm" style="font-size:11px">XR 硬件</td><td class="mono cg">~$32.1M</td><td class="mono cg">+增长中</td><td class="mono ca">-$16.3M</td><td class="mono cg">~$26M</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:100%;background:var(--up)"></div></div><span class="mono cg" style="font-size:10px">充裕</span></div></td><td class="mono cw">~1.79×</td><td>🟢</td><td>🟢</td><td>🟡</td><td>🟢</td></tr>
+          <tr onclick="openDetail('alpha')"><td><div class="co-cell"><div class="co-av2" style="background:rgba(30,58,95,.1);color:#60a5fa">α</div><div><div class="co-nm">Alpha</div><div class="co-sub2">CN · B+</div></div></div></td><td class="mono cm" style="font-size:11px">AI 大模型</td><td class="mono cg">~$5.7M</td><td class="mono cg">快速提升</td><td class="mono ca">高研发投入</td><td class="mono cg">$1.28B</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:100%;background:var(--up)"></div></div><span class="mono cg" style="font-size:10px">充裕</span></div></td><td class="mono" style="color:#60a5fa;font-weight:700">3.48×</td><td>🟡</td><td>🟢</td><td>🟡</td><td>🟢</td></tr>
+          <tr onclick="openDetail('delta')"><td><div class="co-cell"><div class="co-av2" style="background:rgba(139,92,246,.12);color:#c4b5fd">δ</div><div><div class="co-nm">Delta</div><div class="co-sub2">SG · Seed</div></div></div></td><td class="mono cm" style="font-size:11px">AI 工具</td><td class="mono cg">~$2.0M</td><td class="mono cg">+46%</td><td class="mono cw">-$597K</td><td class="mono cg">$14.6M</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:100%;background:var(--up)"></div></div><span class="mono cg" style="font-size:10px">充裕</span></div></td><td class="mono cm">1.0×*</td><td>🟢</td><td>🟢</td><td>🟡</td><td>🟢</td></tr>
+          <tr onclick="openDetail('eta')"><td><div class="co-cell"><div class="co-av2" style="background:rgba(201,168,76,.1);color:var(--gold)">η</div><div><div class="co-nm">Eta</div><div class="co-sub2">CN · Seed</div></div></div></td><td class="mono cm" style="font-size:11px">B2B SaaS</td><td class="mono">~¥104万</td><td class="mono cm">首年</td><td class="mono cw">小幅亏损</td><td class="mono cw">~$4.9M</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:53%;background:var(--warn)"></div></div><span class="mono cw" style="font-size:10px">~$4.9M</span></div></td><td class="mono cg">约 2.5×</td><td>🟡</td><td>🟡</td><td>🟡</td><td>🟡</td></tr>
+          <tr onclick="openDetail('theta')"><td><div class="co-cell"><div class="co-av2" style="background:rgba(251,146,60,.12);color:#fb923c">θ</div><div><div class="co-nm">Theta</div><div class="co-sub2">CN · Pre-A</div></div></div></td><td class="mono cm" style="font-size:11px">AI 教育</td><td class="mono">~¥212万</td><td class="mono cm">首年</td><td class="mono cw">~-¥11万</td><td class="mono cw">~$1.39M</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:43%;background:var(--warn)"></div></div><span class="mono cw" style="font-size:10px">~13mo</span></div></td><td class="mono cg">约 1.2×</td><td>🟡</td><td>🟡</td><td>🟡</td><td>🟡</td></tr>
+          <tr onclick="openDetail('zeta')"><td><div class="co-cell"><div class="co-av2" style="background:var(--rule2);color:var(--sub)">ζ</div><div><div class="co-nm">Zeta</div><div class="co-sub2">HK · Pre-A</div></div></div></td><td class="mono cm" style="font-size:11px">企业服务</td><td class="mono cw">~$224K</td><td class="mono ca">下滑</td><td class="mono ca">-$3.1M</td><td class="mono cg">$15.4M</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:100%;background:var(--up)"></div></div><span class="mono cg" style="font-size:10px">充裕</span></div></td><td class="mono cm">1.0×*</td><td>🔴</td><td>🟢</td><td>🔴</td><td>🟡</td></tr>
+          <tr onclick="openDetail('epsilon')"><td><div class="co-cell"><div class="co-av2" style="background:rgba(30,58,95,.1);color:#60a5fa">ε</div><div><div class="co-nm">Epsilon</div><div class="co-sub2">US · Seed</div></div></div></td><td class="mono cm" style="font-size:11px">AI 应用</td><td class="mono cm">$0</td><td class="mono cm">—</td><td class="mono cw">-$651K</td><td class="mono cg">$14.4M</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:100%;background:var(--up)"></div></div><span class="mono cg" style="font-size:10px">充裕</span></div></td><td class="mono cm">1.0×*</td><td>🔴</td><td>🟢</td><td>🔴</td><td>🟡</td></tr>
+          <tr onclick="openDetail('iota')"><td><div class="co-cell"><div class="co-av2" style="background:var(--rule2);color:var(--dim)">ι</div><div><div class="co-nm">Iota</div><div class="co-sub2">CN · Pre-A</div></div></div></td><td class="mono cm" style="font-size:11px">AI 硬件</td><td class="mono cm">$0</td><td class="mono cm">—</td><td class="mono cw">-$651K</td><td class="mono cg">$14.4M</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:100%;background:var(--up)"></div></div><span class="mono cg" style="font-size:10px">35mo</span></div></td><td class="mono cm">1.0×*</td><td>🔴</td><td>🟡</td><td>🔴</td><td>🟡</td></tr>
+          <tr onclick="openDetail('kappa')" style="background:rgba(192,57,43,0.05)"><td><div class="co-cell"><div class="co-av2" style="background:var(--dn2);color:#f87171">κ</div><div><div class="co-nm">Kappa ⚠</div><div class="co-sub2">HK · Seed</div></div></div></td><td class="mono cm" style="font-size:11px">PropTech</td><td class="mono cm">$0</td><td class="mono cm">—</td><td class="mono ca">~-$908K</td><td class="mono ca">~$3.1M ⚠</td><td><div class="rw-bar-wrap"><div class="rw-track"><div class="rw-fill" style="width:25%;background:var(--dn)"></div></div><span class="mono ca" style="font-size:10px">~6.7mo⚠</span></div></td><td class="mono ca">1.0×*</td><td>🔴</td><td>🔴</td><td>🔴</td><td>🔴</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="fn-grid">
+      <div><span class="fn-title">灯号说明</span>🟢 良好 · 🟡 关注 · 🔴 风险。营收=增速/规模；现金健康=Runway；商业化=商业化进展。</div>
+      <div><span class="fn-title">MOIC 说明</span>Beta 按港股收盘价；Alpha 按已确认融资估值；Eta/Theta 账面已更新；其余 * 按成本。</div>
+      <div><span class="fn-title">脱敏说明</span>项目名称、具体数字、机构名称均已脱敏，量级与相对关系保留。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ VIEW 3: DETAIL ════ -->
+<div id="view-detail" class="view">
+  <div class="page-top">
+    <div><div class="pt-title" id="detail-title">公司 <em>详情</em></div><div class="pt-sub" id="detail-sub">FY2025 实际财务数据</div></div>
+    <select id="co-select" onchange="openDetail(this.value)" style="padding:5px 11px;border:1px solid var(--rule2);border-radius:5px;background:var(--panel);font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;color:var(--ink)">
+      <option value="alpha">Project Alpha</option><option value="beta">Project Beta</option>
+      <option value="gamma">Project Gamma</option><option value="delta">Project Delta</option>
+      <option value="epsilon">Project Epsilon</option><option value="zeta">Project Zeta</option>
+      <option value="eta">Project Eta</option><option value="theta">Project Theta</option>
+      <option value="iota">Project Iota</option><option value="kappa">Project Kappa</option>
+    </select>
+  </div>
+  <div id="detail-content"></div>
+</div>
+
+<!-- ════ VIEW 4: ALERTS ════ -->
+<div id="view-alerts" class="view">
+  <div class="page-top">
+    <div><div class="pt-title">预警 <em>中心</em></div><div class="pt-sub">5 项风险信号 · 基于 FY2025 实际财报</div></div>
+    <span class="flag-demo">脱敏 DEMO</span>
+  </div>
+  <div class="alerts-layout">
+    <div>
+      <div class="agh"><div class="agh-dot" style="background:var(--dn)"></div><span class="agh-lbl">P0 · 立即跟进</span><span class="agh-ct">2 项</span></div>
+      <div class="feed-item" style="padding:11px 0">
+        <div class="fb" style="background:var(--dn)"></div>
+        <div class="feed-body">
+          <div class="feed-co">Project Kappa · HK · Seed · PropTech</div>
+          <div class="feed-title">液态现金仅 ⚠ 警戒，$20M 定存锁定为非流动资产，runway ~7.5 个月</div>
+          <div class="feed-desc">月均 burn 约 $4.1万，但整体结构依赖股东借款约 $20.8M（全额入负债表）。约 $21M 定存用途和质押安排不明。公司成立极短时间即出现流动性压力，需立即了解融资或追加投资计划。</div>
+        </div>
+      </div>
+      <div class="feed-item" style="padding:11px 0">
+        <div class="fb" style="background:var(--dn)"></div>
+        <div class="feed-body">
+          <div class="feed-co">Project Alpha · CN · Series B+ · AI 大模型</div>
+          <div class="feed-title">短期借款 Q4 骤增 +142%（Q1→Q4），结构性财务风险上升</div>
+          <div class="feed-desc">营收约 $5.7M，净亏损 $314M（以研发投入为主，占 Opex >80%）。短期借款约 $288M，YoY 大幅增加，需明确性质及偿还安排。账面现金 $1.28B 充裕，但结构需关注。</div>
+        </div>
+      </div>
+      <div class="agh" style="margin-top:16px"><div class="agh-dot" style="background:var(--warn)"></div><span class="agh-lbl">P1 · 本季跟进</span><span class="agh-ct">3 项</span></div>
+      <div class="feed-item" style="padding:11px 0">
+        <div class="fb" style="background:var(--warn)"></div>
+        <div class="feed-body">
+          <div class="feed-co">Project Gamma · CN/US · Series B · XR 硬件</div>
+          <div class="feed-title">库存 +184%（约 7 个月悬挂），竞对专利诉讼已扩展至美国</div>
+          <div class="feed-desc">全年营收约 $32.1M，月度增长趋势向好。但库存约 $26M（约 8 个月覆盖），XR 硬件迭代快，减值风险高；诉讼已从欧洲蔓延至美国，部分地区临时禁令已生效。</div>
+        </div>
+      </div>
+      <div class="feed-item" style="padding:11px 0">
+        <div class="fb" style="background:var(--warn)"></div>
+        <div class="feed-body">
+          <div class="feed-co">Project Zeta · HK · Pre-A · 企业服务</div>
+          <div class="feed-title">营收 YoY 下滑（约 -17%），运营费用 YoY 暴增约 169%</div>
+          <div class="feed-desc">现金 $15.4M，runway 约 41 个月，无短期资金压力。但商业化路径不清晰，运营支出 YoY +171% 需了解具体方向。</div>
+        </div>
+      </div>
+      <div class="feed-item" style="padding:11px 0">
+        <div class="fb" style="background:var(--warn)"></div>
+        <div class="feed-body">
+          <div class="feed-co">Project Theta · CN · Pre-A · AI 教育</div>
+          <div class="feed-title">应收账款 = 营收 49%，毛利率 22.5%，收款风险较高</div>
+          <div class="feed-desc">净亏损仅约 ¥11万，接近盈亏平衡。但应收账款约占营收 46%，需核查账龄和客户集中度；毛利率约 20%，长期改善路径需了解。</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="sb-block2">
+        <div class="sb-btitle">期末现金 · USD</div>
+        <div class="sb-bbody">
+          <div class="rw-list">
+            <div class="rwl-item"><span class="rwl-name ca">Kappa</span><div class="rwl-track"><div class="rwl-fill" style="width:2%;background:var(--dn)"></div></div><span class="rwl-val ca mono" style="font-size:9px">$3.1M⚠</span></div>
+            <div class="rwl-item"><span class="rwl-name cw">Theta</span><div class="rwl-track"><div class="rwl-fill" style="width:9%;background:var(--warn)"></div></div><span class="rwl-val cw mono" style="font-size:9px">~$1.4M</span></div>
+            <div class="rwl-item"><span class="rwl-name cm">Iota</span><div class="rwl-track"><div class="rwl-fill" style="width:5%;background:var(--dim)"></div></div><span class="rwl-val mono cm" style="font-size:9px">~¥111万</span></div>
+            <div class="rwl-item"><span class="rwl-name cw">Eta</span><div class="rwl-track"><div class="rwl-fill" style="width:22%;background:var(--warn)"></div></div><span class="rwl-val cw mono" style="font-size:9px">~$4.9M</span></div>
+            <div class="rwl-item"><span class="rwl-name cg">Delta</span><div class="rwl-track"><div class="rwl-fill" style="width:50%;background:var(--up)"></div></div><span class="rwl-val cg mono" style="font-size:9px">充裕</span></div>
+            <div class="rwl-item"><span class="rwl-name cg">Zeta</span><div class="rwl-track"><div class="rwl-fill" style="width:52%;background:var(--up)"></div></div><span class="rwl-val cg mono" style="font-size:9px">充裕</span></div>
+            <div class="rwl-item"><span class="rwl-name cg">Epsilon</span><div class="rwl-track"><div class="rwl-fill" style="width:68%;background:var(--up)"></div></div><span class="rwl-val cg mono" style="font-size:9px">充裕</span></div>
+            <div class="rwl-item"><span class="rwl-name cg">Gamma</span><div class="rwl-track"><div class="rwl-fill" style="width:100%;background:var(--up)"></div></div><span class="rwl-val cg mono" style="font-size:9px">充裕</span></div>
+          </div>
+          <div style="margin-top:8px;font-size:9px;color:var(--dim);font-family:'IBM Plex Mono',monospace">Alpha / Beta 充裕 A+ 级 · 不在此比例尺</div>
+        </div>
+      </div>
+      <div class="sb-block2">
+        <div class="sb-btitle">待核实事项</div>
+        <div class="sb-bbody" style="padding:8px 12px">
+          <div class="pend-item"><div class="pi-icon" style="color:var(--dn)">!</div><div><div class="pi-co">Alpha</div><div class="pi-body">短期借款约 $288M，YoY 大幅增加，性质和偿还安排</div></div></div>
+          <div class="pend-item"><div class="pi-icon" style="color:var(--warn)">?</div><div><div class="pi-co">Epsilon</div><div class="pi-body">约 $579K 服务费，受益方</div></div></div>
+          <div class="pend-item"><div class="pi-icon" style="color:var(--warn)">?</div><div><div class="pi-co">Kappa</div><div class="pi-body">约 $21M 定存锁定，用途和质押安排</div></div></div>
+          <div class="pend-item" style="border:none"><div class="pi-icon" style="color:var(--warn)">?</div><div><div class="pi-co">Delta</div><div class="pi-body">入投结构待确认</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ── DEMO COMPANY DATA ──
+const CO = {
+  alpha:{name:'Project Alpha',full:'AI 大模型 · CN · Series B+',geo:'CN',stage:'Series B+→C',av:'α',av_bg:'rgba(46,109,164,0.2)',av_color:'#60a5fa',
+    tags:['pb:AI大模型','pm:CN','pm:Series B+','pa:短债关注'],
+    stats:[{l:'营收',v:'~$5.7M'},{l:'净亏损',v:'-$314M'},{l:'现金',v:'$1.28B'},{l:'MOIC',v:'3.48×'}],
+    kpis:[{l:'全年营收',v:'~$5.7M',c:'chip-up'},{l:'净亏损',v:'-$314M',c:'chip-dn'},{l:'研发支出',v:'~$328M',c:'chip-flat'},{l:'短期借款 YoY',v:'~$288M（+大幅，待核实）',c:'chip-dn'},{l:'期末现金',v:'$1.28B',c:'chip-up'},{l:'年内融资',v:'~$339M',c:'chip-up'},{l:'账面MOIC',v:'3.48×（已确认估值）',c:'chip-up'},{l:'持股比例',v:'~1%',c:'chip-flat'}],
+    milestones:[
+      {y:'Year 1',q:'Q1',title:'完成入投',desc:'早期轮次，入股成本较低，持股比例约 1%',ok:true},
+      {y:'Year 2',q:'Q2',title:'大额融资完成',desc:'完成约 $339M 融资，估值大幅提升，团队快速扩张',ok:true},
+      {y:'Year 2',q:'Q4',title:'商业化加速',desc:'季度营收环比显著增长，海外 API 收入单月增长 3× 以上',ok:true},
+      {y:'Year 3',q:'Q1',title:'持续融资',desc:'近期完成大额融资，我方持仓 MOIC 已达 3.48×',ok:true},
+      {y:'Year 3',q:'Q1',title:'上市预研',desc:'接触知名投行，研究上市窗口，时间未定',ok:null},
+    ],
+    events:[{t:'推进新一轮大规模融资，估值目标较上轮大幅提升，上市可行性研究中',d:'Year 3 Q1',dot:'var(--up)',src:'媒体报道',url:''},{t:'完成新一轮融资，多家头部机构参与，估值再创新高',d:'Year 3 Q1',dot:'var(--up)',src:'媒体报道',url:''},{t:'旗舰推理模型发布，多项基准领先主流竞品，海外 API 收入单月大幅增长',d:'Year 2 Q4',dot:'var(--up)',src:'官方渠道',url:''},{t:'短期借款约 $288M，YoY 大幅增加，性质和偿还安排待核实',d:'Year 2 FY',dot:'var(--dn)',src:'财报',url:''}],
+    risks:[{t:'短债结构待核实',b:'短期借款 YoY 大幅增加，需确认偿还安排和条款性质',c:'thesis-d'},{t:'营收覆盖率极低',b:'营收 $5.7M / 年度亏损 $314M = 约 1.8%，完全依赖融资支撑研发',c:'thesis-d'},{t:'商业化加速信号明确',b:'季度营收环比大幅提升，海外 API 收入持续快速增长',c:'thesis-v'}],note:'内部财务报表'},
+  beta:{name:'Project Beta',full:'AI 多模态 · 亚太交易所上市',geo:'CN',stage:'上市公司',av:'β',av_bg:'rgba(201,168,76,0.15)',av_color:'#c9a84c',
+    tags:['pw:已上市 ★','pm:CN','pg:全球化','pg:多模态'],
+    stats:[{l:'营收',v:'~$77.6M'},{l:'毛利率',v:'~21.8%'},{l:'市场表现',v:'IPO 后大幅上涨'},{l:'MOIC',v:'~18.3×'}],
+    kpis:[{l:'全年营收',v:'~$77.6M',c:'chip-up'},{l:'YoY增速',v:'高速增长',c:'chip-up'},{l:'毛利率',v:'~21.8%（YoY 显著提升）',c:'chip-up'},{l:'海外收入占比',v:'>70%',c:'chip-up'},{l:'我方持仓成本',v:'入投规模中型（早期轮次）',c:'chip-flat'},{l:'持股方式',v:'二级市场股票',c:'chip-flat'},{l:'账面MOIC',v:'~18.3×（按市价）',c:'chip-up'},{l:'账面价值',v:'~$198M',c:'chip-up'}],
+    milestones:[
+      {y:'Year 1',q:'Q2',title:'完成入投',desc:'Pre-B 估值入股，入投规模中型，时间较早',ok:true},
+      {y:'Year 3',q:'Q1',title:'收入规模突破',desc:'季度营收突破历史记录，海外占比持续 >70%',ok:true},
+      {y:'Year 4',q:'Q1',title:'亚太主要交易所上市',desc:'超额认购，上市首日高开，市场反应热烈',ok:true},
+      {y:'Year 4',q:'Q1',title:'年报业绩超预期',desc:'全年营收高速增长，毛利率显著提升，业绩超市场预期',ok:true},
+      {y:'Year 4',q:'Q2',title:'主要指数候选',desc:'有望纳入主要市场指数，届时将带动被动资金流入',ok:null},
+    ],
+    events:[{t:'当前股价较 IPO 发行价涨幅超 500%，我方投资 MOIC 约 19×+',d:'Year 4 Q1',dot:'var(--up)',src:'交易所公告',url:''},{t:'新一代基础模型发布，平台调用量大幅增长',d:'Year 4 Q1',dot:'var(--up)',src:'官方公告',url:''},{t:'主板 IPO，超高倍认购，创近年科技股上市纪录',d:'Year 4 Q1',dot:'#c9a84c',src:'交易所',url:''},{t:'FY年报：营收 YoY 150%+，毛利率提升超 10pp，超市场预期',d:'Year 4 Q1',dot:'var(--up)',src:'业绩公告',url:''}],
+    risks:[{t:'估值波动较大',b:'股价短期波动较大，流动性依赖机构投资者配置意愿',c:'thesis-w'},{t:'持续高强度亏损',b:'高研发投入下持续亏损，商业化与规模化是核心路径',c:'thesis-w'},{t:'全球化领先',b:'海外营收 >70%，覆盖主要市场，收入结构多元化已验证',c:'thesis-v'}],note:'公开市场信息'},
+  gamma:{name:'Project Gamma',full:'XR 硬件 · CN/US · Series B',geo:'CN/US',stage:'Series B',av:'γ',av_bg:'rgba(45,122,79,0.2)',av_color:'#4ade80',
+    tags:['pg:有营收','pm:CN/US','pm:Series B','pa:专利诉讼','pw:库存风险'],
+    stats:[{l:'营收',v:'~$32.1M'},{l:'净亏损',v:'-$16.3M'},{l:'现金',v:'~$26M'},{l:'MOIC',v:'~1.79×'}],
+    kpis:[{l:'全年营收',v:'~$32.1M',c:'chip-up'},{l:'净亏损',v:'-$16.3M',c:'chip-dn'},{l:'毛利率',v:'~32%',c:'chip-flat'},{l:'销售费用/营收',v:'~49%，偏高',c:'chip-dn'},{l:'期末库存',v:'~$26M（约 8 个月覆盖）',c:'chip-dn'},{l:'近期累计融资',v:'大额，两轮完成',c:'chip-up'},{l:'MOIC（估算）',v:'~1.79×',c:'chip-flat'},{l:'月收入趋势',v:'全年 H2 大幅高于 H1',c:'chip-up'}],
+    milestones:[
+      {y:'Year 1',q:'Q3',title:'完成入投',desc:'Series B 估值入股，持股比例适中',ok:true},
+      {y:'Year 1',q:'Q2',title:'核心市场占有率第一',desc:'第三方数据显示连续多季度目标市场出货量领先',ok:true},
+      {y:'Year 1',q:'Q3',title:'新品发布入主流渠道',desc:'旗舰新品进驻主要渠道，限量款快速售罄',ok:true},
+      {y:'Year 1',q:'Q4',title:'大额融资完成',desc:'知名机构领投，半年内累计融资规模可观',ok:true},
+      {y:'Year 2',q:'Q1',title:'竞对发起专利诉讼',desc:'欧洲临时禁令已生效，诉讼蔓延至美国，最终裁决待定',ok:false},
+    ],
+    events:[{t:'半年内完成两轮大额融资，知名机构领投',d:'Year 2 Q1',dot:'var(--up)',src:'媒体报道',url:''},{t:'竞对在欧美发起专利诉讼，欧洲市场已有临时禁令',d:'Year 2 Q1',dot:'var(--dn)',src:'公开信息',url:''},{t:'旗舰新品发布，进驻主流渠道，限量联名款快速售罄',d:'Year 1 H2',dot:'var(--up)',src:'官网',url:''},{t:'第三方报告：目标核心市场占有率持续领先',d:'Year 1',dot:'var(--up)',src:'行业报告',url:''}],
+    risks:[{t:'库存积压',b:'库存约 $26M，覆盖约 8 个月营收，XR 硬件迭代快，减值风险需关注',c:'thesis-d'},{t:'专利诉讼',b:'竞对在欧美发起诉讼，欧洲临时禁令已生效，最终裁决待定',c:'thesis-d'},{t:'月收入趋势强劲',b:'全年收入呈加速趋势，核心市场占有率持续领先',c:'thesis-v'}],note:'内部财务报表'},
+  delta:{name:'Project Delta',full:'AI 工具 · SG · Seed',geo:'SG',stage:'Seed',av:'δ',av_bg:'rgba(139,92,246,0.15)',av_color:'#c4b5fd',
+    tags:['pg:有营收','pm:SG','pm:Seed','pb:协同机会'],
+    stats:[{l:'营收',v:'~$2.0M'},{l:'净亏损',v:'-$597K'},{l:'现金',v:'$14.6M'},{l:'月访问',v:'~135万 · +46%'}],
+    kpis:[{l:'全年营收',v:'~$2.0M',c:'chip-up'},{l:'主产品收入占比',v:'>90%',c:'chip-up'},{l:'净亏损',v:'-$597K',c:'chip-dn'},{l:'营销费用/营收',v:'~32%，待优化',c:'chip-flat'},{l:'期末现金',v:'$14.6M',c:'chip-up'},{l:'月访问量',v:'~135万 · +46%',c:'chip-up'},{l:'持仓成本',v:'Seed 轮，结构待确认',c:'chip-flat'},{l:'MOIC',v:'1.0×（待下轮更新）',c:'chip-flat'}],
+    milestones:[
+      {y:'Year 1',q:'Q4',title:'完成入投',desc:'Seed 轮入股，持股 10%，入投结构待最终确认',ok:true},
+      {y:'Year 1',q:'Q2',title:'月活突破百万',desc:'旗舰产品月访问量突破 100 万，接入主流 AI 模型',ok:true},
+      {y:'Year 1',q:'Q4',title:'全年营收达标',desc:'全年营收 ~$2.0M，YoY 增速 40%+，期末现金 $14.6M',ok:true},
+      {y:'Year 2',q:'Q1',title:'平台竞争加剧',desc:'主要浏览器内置 AI 功能上线，产品边界侵蚀需持续评估',ok:false},
+      {y:'Year 2',q:'Q2',title:'协同落地探讨',desc:'与我方 AI 能力接入合作路径讨论中',ok:null},
+    ],
+    events:[{t:'旗舰产品月访问量约 135 万，YoY ~46%，已接入全主流 AI 模型',d:'Year 1',dot:'var(--up)',src:'第三方流量数据',url:''},{t:'全年营收约 $2.0M，期末现金 $14.6M，较年初大幅增加',d:'Year 1 FY',dot:'var(--up)',src:'财报',url:''},{t:'营销费用约占营收 32%，效率仍有优化空间',d:'Year 1 FY',dot:'var(--warn)',src:'财报',url:''}],
+    risks:[{t:'单产品依赖',b:'旗舰产品贡献绝大多数营收，产品集中度高',c:'thesis-w'},{t:'平台竞争压力',b:'浏览器内置 AI 功能可能侵蚀市场，护城河相对较浅',c:'thesis-w'},{t:'协同潜力明确',b:'可将我方 AI 能力导入产品，技术路径清晰，协同切入点明确',c:'thesis-v'}],note:'内部财务报表'},
+  epsilon:{name:'Project Epsilon',full:'AI 应用 · US · Seed',geo:'US',stage:'Seed',av:'ε',av_bg:'rgba(46,109,164,0.15)',av_color:'#60a5fa',
+    tags:['pm:US','pm:Seed','pa:零营收','pa:信息不透明'],
+    stats:[{l:'营收(首期)',v:'$0'},{l:'净亏损',v:'-$651K'},{l:'现金',v:'$14.4M'},{l:'MOIC',v:'1.0×'}],
+    kpis:[{l:'营收（首个报告期）',v:'$0，pre-revenue 阶段',c:'chip-flat'},{l:'最大支出项',v:'~$579K 不明性质服务费（受益方待核查）',c:'chip-dn'},{l:'净亏损',v:'-$651K',c:'chip-dn'},{l:'期末现金',v:'$14.4M',c:'chip-up'},{l:'持仓成本',v:'中型规模（持股 12.5%）',c:'chip-flat'}],
+    milestones:[
+      {y:'Year 1',q:'Q1',title:'完成入投',desc:'Seed 轮入股，持股 12.5%，近期完成',ok:true},
+      {y:'Year 1',q:'H1',title:'首个报告期',desc:'首个半年期，零营收，月 burn 可控',ok:null},
+      {y:'Year 1',q:'Q3',title:'首次季报',desc:'下一个信息节点，期待业务进展披露',ok:null},
+    ],
+    events:[{t:'首个报告期零营收，期末现金 $14.4M，月 burn 约 $174K',d:'Year 1 H1',dot:'var(--warn)',src:'财报',url:''},{t:'约 $579K 服务费，受益方和性质待核查',d:'Year 1 H1',dot:'var(--dn)',src:'财报',url:''}],
+    risks:[{t:'零营收 · 信息不透明',b:'首个报告期无任何营收，$579K 服务费受益方不明，公开信息极少',c:'thesis-d'},{t:'现金充裕',b:'$14.4M 现金，月 burn 约 $174K，无短期资金压力',c:'thesis-v'}],note:'内部财务报表（首个报告期）'},
+  zeta:{name:'Project Zeta',full:'企业服务 · HK · Pre-A',geo:'HK',stage:'Pre-A',av:'ζ',av_bg:'rgba(255,255,255,0.05)',av_color:'#8a8680',
+    tags:['pm:HK','pm:Pre-A','pw:营收下滑','pm:信息盲区'],
+    stats:[{l:'营收',v:'~$224K'},{l:'净亏损',v:'-$3.1M'},{l:'现金',v:'$15.4M'},{l:'Runway',v:'~41mo'}],
+    kpis:[{l:'全年营收',v:'~$224K',c:'chip-dn'},{l:'YoY变动',v:'负增长（约 -15%~-25%）',c:'chip-dn'},{l:'净亏损',v:'-$3.1M',c:'chip-dn'},{l:'运营支出 YoY',v:'+171%，大幅扩张',c:'chip-dn'},{l:'年内股东注资',v:'~$17.2M',c:'chip-up'},{l:'期末现金',v:'$15.4M（~41mo runway）',c:'chip-up'},{l:'持仓成本',v:'Pre-A 轮，持股 6%',c:'chip-flat'}],
+    milestones:[
+      {y:'Year 1',q:'Q4',title:'完成入投',desc:'Pre-A 轮入股，持股比例适中',ok:true},
+      {y:'Year 1',q:'FY',title:'股东大额注资',desc:'获股东注资约 $17.2M，现金提升至 $15.4M，runway 约 41 个月',ok:true},
+      {y:'Year 1',q:'FY',title:'营收 YoY 下滑',desc:'营收 ~$224K，YoY 下滑约 15-25%，商业化路径需重新评估',ok:false},
+      {y:'Year 2',q:'Q2',title:'季报 + 战略沟通',desc:'期待了解商业化路径调整和未来增长计划',ok:null},
+    ],
+    events:[{t:'获股东注资约 $17.2M，现金提升至 $15.4M，runway 约 41 个月',d:'Year 1 FY',dot:'var(--up)',src:'财报',url:''},{t:'营收约 $224K，YoY 下滑，商业化路径不清晰，对外信息少',d:'Year 1 FY',dot:'var(--dn)',src:'财报',url:''},{t:'运营支出 YoY +171%，主要由研发和薪酬驱动',d:'Year 1 FY',dot:'var(--warn)',src:'财报',url:''}],
+    risks:[{t:'营收持续下滑',b:'营收约 $224K，YoY 下滑约 15-25%，商业化路径需重新审视',c:'thesis-d'},{t:'Opex 激进扩张',b:'运营支出 YoY +171%，研发和薪酬双增，需了解具体方向',c:'thesis-w'},{t:'现金充裕',b:'$17.2M 注资后 runway 约 41 个月，无短期资金压力',c:'thesis-v'}],note:'内部财务报表'},
+  eta:{name:'Project Eta',full:'B2B SaaS · CN · Seed',geo:'CN',stage:'Seed',av:'η',av_bg:'rgba(201,168,76,0.1)',av_color:'#c9a84c',
+    tags:['pg:有营收','pm:CN','pm:Seed','pg:毛利良好'],
+    stats:[{l:'营收',v:'~¥104万'},{l:'净亏损',v:'小幅亏损'},{l:'现金',v:'~$4.9M'},{l:'MOIC',v:'~2.79×'}],
+    kpis:[{l:'全年营收',v:'~¥104万',c:'chip-up'},{l:'毛利率',v:'~49.6%，B2B SaaS 良好',c:'chip-up'},{l:'管理费用',v:'超过全年营收，需控费',c:'chip-dn'},{l:'净亏损',v:'小幅，主要为管理费用',c:'chip-dn'},{l:'期末现金',v:'~$4.9M',c:'chip-up'},{l:'年内融资',v:'约 ¥534万',c:'chip-up'},{l:'持仓成本',v:'Seed 轮（持股 ~9%）',c:'chip-flat'},{l:'账面MOIC',v:'~2.79×（账面 ~$2.7M）',c:'chip-up'}],
+    milestones:[
+      {y:'Year 1',q:'Q4',title:'完成入投',desc:'Seed 轮入股，持股比例较高（>5%）',ok:true},
+      {y:'Year 1',q:'FY',title:'首年营收达标',desc:'首年营收约 ¥104万，毛利率约 49.6%，B2B SaaS 商业模式初步验证',ok:true},
+      {y:'Year 1',q:'FY',title:'完成新融资',desc:'年内完成融资约 ¥534万，现金提升至 $4.9M',ok:true},
+      {y:'Year 2',q:'Q2',title:'控费目标',desc:'管理费用需降至营收以下，提升运营效率',ok:null},
+    ],
+    events:[{t:'年内完成融资约 ¥534万，期末现金约 $4.9M',d:'Year 1 FY',dot:'var(--up)',src:'财报',url:''},{t:'首年营收约 ¥104万，毛利率约 49.6%，B2B SaaS 模式验证中',d:'Year 1 FY',dot:'var(--up)',src:'财报',url:''},{t:'管理费用超过全年营收规模，规模化前需控费',d:'Year 1 FY',dot:'var(--warn)',src:'财报',url:''}],
+    risks:[{t:'费用控制偏弱',b:'管理费用超过 ¥104万营收，规模化前需显著降低费用率',c:'thesis-w'},{t:'毛利良好、商业模式可行',b:'首年营收 ¥104万，毛利率约 49.6%，B2B SaaS 商业模式验证中',c:'thesis-v'}],note:'内部财务报表'},
+  theta:{name:'Project Theta',full:'AI 教育 · CN · Pre-A',geo:'CN',stage:'Pre-A',av:'θ',av_bg:'rgba(251,146,60,0.12)',av_color:'#fb923c',
+    tags:['pg:有营收','pm:CN','pm:Pre-A','pw:AR风险'],
+    stats:[{l:'营收',v:'~¥212万'},{l:'净亏损',v:'~-¥11万'},{l:'现金',v:'~$1.39M'},{l:'MOIC',v:'~1.15×'}],
+    kpis:[{l:'全年营收',v:'~¥212万',c:'chip-up'},{l:'毛利率',v:'~20%，偏低',c:'chip-flat'},{l:'净亏损',v:'~-¥11万（接近盈亏平衡）',c:'chip-dn'},{l:'应收账款',v:'约占营收 46%，偏高',c:'chip-dn'},{l:'期末现金',v:'~$1.39M，偏紧',c:'chip-flat'},{l:'年内融资',v:'约 ¥270万',c:'chip-up'},{l:'持仓成本',v:'Pre-A（持股 ~5%）',c:'chip-flat'},{l:'账面MOIC',v:'~1.15×（账面 ~$1.76M）',c:'chip-up'}],
+    milestones:[
+      {y:'Year 1',q:'Q1',title:'完成入投',desc:'Pre-A 前后分两批入股，持股比例适中（约 5%）',ok:true},
+      {y:'Year 1',q:'FY',title:'首年营收达标',desc:'首年营收约 ¥212万，净亏损仅约 ¥11万，接近盈亏平衡',ok:true},
+      {y:'Year 1',q:'FY',title:'完成融资',desc:'年内完成融资约 ¥270万，现金有所补充',ok:true},
+      {y:'Year 2',q:'Q2',title:'应收账款跟进',desc:'应收账款占营收约 50%，账龄和客户集中度待核查',ok:false},
+    ],
+    events:[{t:'年内完成融资约 ¥270万，期末现金约 $1.39M',d:'Year 1 FY',dot:'var(--up)',src:'财报',url:''},{t:'首年营收约 ¥212万，净亏损仅约 ¥11万，接近盈亏平衡',d:'Year 1 FY',dot:'var(--up)',src:'财报',url:''},{t:'应收账款约占营收 46%，账龄结构和客户集中度待核查',d:'Year 1 FY',dot:'var(--dn)',src:'财报',url:''}],
+    risks:[{t:'应收账款集中度高',b:'应收约占营收 46%，收款风险高，需核查账龄和客户集中度',c:'thesis-d'},{t:'毛利率偏低',b:'毛利率约 20%，长期盈利能力需改善',c:'thesis-w'},{t:'接近盈亏平衡',b:'净亏损仅约 ¥11万，营收小幅增长即可实现盈利',c:'thesis-v'}],note:'内部财务报表'},
+  iota:{name:'Project Iota',full:'AI 硬件 · CN · Pre-A',geo:'CN',stage:'Pre-A',av:'ι',av_bg:'rgba(255,255,255,0.04)',av_color:'#52504d',
+    tags:['pm:CN','pm:Pre-A','pg:Runway充裕','pm:Pre-revenue'],
+    stats:[{l:'营收',v:'$0'},{l:'净亏损',v:'~-¥40万'},{l:'现金',v:'~¥111万'},{l:'Runway',v:'~33mo'}],
+    kpis:[{l:'全年营收',v:'$0，纯研发阶段',c:'chip-flat'},{l:'管理费用',v:'约 ¥46万，月 burn 约 ¥4万',c:'chip-dn'},{l:'净亏损',v:'约 -¥40万',c:'chip-dn'},{l:'现金 + 理财',v:'约 ¥111万（~33 个月 runway）',c:'chip-flat'},{l:'年内融资',v:'约 ¥142万',c:'chip-up'},{l:'持仓成本',v:'Pre-A（持股 20%）',c:'chip-flat'}],
+    milestones:[
+      {y:'Year 1',q:'Q3',title:'完成入投',desc:'Pre-A 轮入股，持股 20%，AI 硬件方向',ok:true},
+      {y:'Year 1',q:'FY',title:'完成新融资',desc:'年内完成融资约 ¥142万，现金约 ¥111万，runway 约 33 个月',ok:true},
+      {y:'Year 2',q:'Q2',title:'产品原型展示',desc:'期待了解 AI 硬件产品进展和路线图',ok:null},
+    ],
+    events:[{t:'年内完成融资约 ¥142万，现金约 ¥111万，runway 约 33 个月',d:'Year 1 FY',dot:'var(--up)',src:'财报',url:''},{t:'全年零收入，纯研发阶段，月 burn 约 ¥4万',d:'Year 1 FY',dot:'var(--warn)',src:'财报',url:''},{t:'现金 + 理财约 ¥111万，月 burn 下约 33 个月 runway',d:'Year 1 FY',dot:'var(--up)',src:'财报',url:''}],
+    risks:[{t:'零收入研发阶段',b:'无任何营收，月 burn 约 ¥4万，产品落地时间线是关键',c:'thesis-w'},{t:'Runway 充裕',b:'现金 + 理财约 ¥111万，月 burn 约 ¥4万，约 33 个月 runway',c:'thesis-v'}],note:'内部财务报表'},
+  kappa:{name:'Project Kappa',full:'PropTech · HK/Cayman · Seed',geo:'HK',stage:'Seed',av:'κ',av_bg:'rgba(192,57,43,0.2)',av_color:'#f87171',
+    tags:['pa:⚠ 预警','pm:HK','pm:Seed','pa:流动性危机'],
+    stats:[{l:'液态现金',v:'~$3.1M ⚠'},{l:'锁定定存',v:'~$21M（不可动用）'},{l:'股东借款',v:'~$20.8M（全入负债表）'},{l:'Runway',v:'~6.7mo ⚠'}],
+    kpis:[{l:'营收',v:'$0，pre-revenue 阶段',c:'chip-flat'},{l:'净亏损',v:'约 -$135K/月（总亏 ~$908K）',c:'chip-dn'},{l:'液态现金',v:'~$3.1M（警戒线）',c:'chip-dn'},{l:'非流动定存',v:'~$21M（不可动用，用途不明）',c:'chip-dn'},{l:'股东应付款',v:'~$20.8M（全入负债表）',c:'chip-dn'},{l:'月均 burn',v:'~$4.1万（液态现金不足）',c:'chip-dn'},{l:'持仓成本',v:'Seed 轮（持股 5%）',c:'chip-flat'}],
+    milestones:[
+      {y:'Year 1',q:'Q4',title:'完成入投',desc:'Seed 轮入股，持股 5%，近期完成',ok:true},
+      {y:'Year 1',q:'Q4',title:'公司成立',desc:'成立时间极短，报告期仅约 3 个月',ok:true},
+      {y:'Year 1',q:'Q4',title:'大额资金锁定',desc:'约 $21M 资金存入非流动定存，用途和质押安排不明',ok:false},
+      {y:'Year 2',q:'Q1',title:'⚠ 流动性预警',desc:'液态现金约 $3.1M，runway 约 6.7 个月，需立即跟进',ok:false},
+      {y:'Year 2',q:'Q2',title:'下轮融资 / 股东追加',desc:'必须在约 4-5 个月内完成，否则面临流动性危机',ok:null},
+    ],
+    events:[{t:'股东注入约 $20.8M 维持运营，但全部以负债形式入账',d:'Year 1 FY',dot:'var(--warn)',src:'财报',url:''},{t:'约 $21M 存入非流动定存，不可动用，用途和质押安排不明',d:'Year 1 FY',dot:'var(--dn)',src:'财报',url:''},{t:'液态现金约 $3.1M，月 burn 约 $4.1万，runway 约 6.7 个月',d:'Year 1 FY',dot:'var(--dn)',src:'财报',url:''},{t:'公司成立极短时间即出现流动性风险信号',d:'Year 1 Q4',dot:'var(--dim)',src:'工商信息',url:''}],
+    risks:[{t:'流动性严重不足',b:'约 $21M 定存无法动用，液态 $3.1M，约 6.7 个月 runway',c:'thesis-d'},{t:'资产负债结构异常',b:'股东借款约 $20.8M，全额入负债表，净资产结构需厘清',c:'thesis-d'},{t:'透明度极低',b:'公司成立极短，历史数据极少，无媒体覆盖',c:'thesis-d'}],note:'内部财务报表'}
+};
+
+// ── TOOLTIP ──
+const BUBBLE_DATA = {
+  alpha:  {name:'Alpha',  rev:'~$5.7M · 快速增长', val:'3.48×（已确认）', cash:'$1.28B', moic:'3.48×', co:'alpha'},
+  beta:   {name:'Beta ★', rev:'~$77.6M · 高速增长', val:'~18.3×（市价）', cash:'充裕 A+', moic:'~18.3×', co:'beta'},
+  gamma:  {name:'Gamma',  rev:'~$32.1M · 增长中', val:'~1.79×（估算）', cash:'~$26M', moic:'~1.79×', co:'gamma'},
+  delta:  {name:'Delta',  rev:'~$2.0M · +46%', val:'1.0×（待更新）', cash:'$14.6M', moic:'1.0×', co:'delta'},
+  eta:    {name:'Eta',    rev:'~¥104万 · 首年', val:'~2.79×', cash:'~$4.9M', moic:'~2.79×', co:'eta'},
+  theta:  {name:'Theta',  rev:'~¥212万 · 首年', val:'~1.15×', cash:'~$1.39M', moic:'~1.15×', co:'theta'},
+  zeta:   {name:'Zeta',   rev:'~$224K · 下滑', val:'1.0×（待更新）', cash:'$15.4M', moic:'1.0×', co:'zeta'},
+  epsilon:{name:'Epsilon',rev:'$0 · Pre-revenue', val:'1.0×', cash:'$14.4M', moic:'1.0×', co:'epsilon'},
+  iota:   {name:'Iota',   rev:'$0 · Pre-revenue', val:'1.0×', cash:'~¥111万', moic:'1.0×', co:'iota'},
+  kappa:  {name:'Kappa ⚠',rev:'$0 · Pre-revenue',    val:'1.0×',   cash:'⚠ 警戒线', moic:'1.0×', co:'kappa'},
+};
+
+const tt = document.getElementById('tooltip');
+Object.keys(BUBBLE_DATA).forEach(key=>{
+  const el = document.getElementById('bub-'+key);
+  if(!el) return;
+  const d = BUBBLE_DATA[key];
+  el.addEventListener('mouseenter', e=>{
+    document.getElementById('tt-name').textContent = d.name;
+    document.getElementById('tt-rev').textContent = d.rev;
+    document.getElementById('tt-val').textContent = d.val;
+    document.getElementById('tt-cash').textContent = d.cash;
+    document.getElementById('tt-moic').textContent = d.moic;
+    tt.style.display = 'block';
+  });
+  el.addEventListener('mousemove', e=>{
+    tt.style.left = (e.clientX + 14) + 'px';
+    tt.style.top  = (e.clientY - 10) + 'px';
+    if(e.clientX + 220 > window.innerWidth) tt.style.left = (e.clientX - 210) + 'px';
+  });
+  el.addEventListener('mouseleave', ()=>{ tt.style.display='none'; });
+  el.addEventListener('click', ()=>{ tt.style.display='none'; openDetail(d.co); });
+});
+
+// ── MODE ──
+// ── NAV ──
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.hn,.sb-item').forEach(n=>n.classList.remove('active'));
+  const el = document.getElementById('view-'+name);
+  if(el) el.classList.add('active');
+  document.querySelectorAll(`[data-view="${name}"]`).forEach(n=>n.classList.add('active'));
+}
+document.querySelectorAll('[data-view]').forEach(el=>{
+  el.addEventListener('click',()=>{ const v=el.getAttribute('data-view'); if(v==='detail') return; showView(v); });
+});
+document.querySelectorAll('[data-co]').forEach(el=>{
+  el.addEventListener('click',()=>openDetail(el.getAttribute('data-co')));
+});
+
+function openDetail(id){
+  showView('detail');
+  const sel = document.getElementById('co-select');
+  if(sel) sel.value = id;
+  document.querySelectorAll('.co-item').forEach(i=>i.classList.remove('active'));
+  const ci = document.querySelector(`[data-co="${id}"]`);
+  if(ci) ci.classList.add('active');
+  renderDetail(id);
+}
+
+function renderDetail(id){
+  const d = CO[id];
+  if(!d){ document.getElementById('detail-content').innerHTML='<div style="padding:40px;color:var(--dim)">选择公司查看详情</div>'; return; }
+  document.getElementById('detail-title').innerHTML = d.name + ' <em>详情</em>';
+  document.getElementById('detail-sub').textContent = `${d.geo} · ${d.stage} · FY2025 · 脱敏 Demo`;
+  const tags  = d.tags.map(t=>{ const[c,l]=t.split(':'); return `<span class="pill p${c}">${l}</span>`; }).join('');
+  const stats = d.stats.map(s=>`<div><div class="ds-lbl">${s.l}</div><div class="ds-val">${s.v}</div></div>`).join('');
+  const kpis  = d.kpis.map(k=>`<tr><td class="kt-lbl">${k.l}</td><td class="kt-val">${k.v}</td><td class="kt-chg"><span class="${k.c}">${k.c==='chip-up'?'↑':k.c==='chip-dn'?'↓':'—'}</span></td></tr>`).join('');
+  const events= d.events.map(e=>{
+    const srcHtml = e.src ? (e.url ? `<a href="${e.url}" target="_blank" rel="noopener" class="src-link">↗ ${e.src}</a>` : `<span class="src-link src-link-int">${e.src}</span>`) : '';
+    return `<div class="tl-ev"><div class="tl-dot" style="background:${e.dot}"></div><div class="tl-top"><span class="tl-title">${e.t}</span><span class="tl-date">${e.d}</span></div>${srcHtml?`<div class="tl-src">${srcHtml}</div>`:''}</div>`;
+  }).join('');
+  const risks = d.risks.map(r=>`<div class="thesis ${r.c}"><div class="thesis-lbl">${r.t}</div><div class="thesis-body">${r.b}</div></div>`).join('');
+  const kpiBlock = `<table class="kpi-tbl">${kpis}</table>`;
+  // milestones timeline
+  const milestones = (d.milestones||[]).map(m=>{
+    const icon = m.ok===true ? '✓' : m.ok===false ? '✗' : '◌';
+    const iconColor = m.ok===true ? 'var(--up)' : m.ok===false ? 'var(--dn)' : 'var(--dim)';
+    const bg = m.ok===true ? 'var(--up2)' : m.ok===false ? 'var(--dn2)' : 'var(--panel)';
+    const border = m.ok===true ? 'rgba(45,122,79,.2)' : m.ok===false ? 'rgba(192,57,43,.2)' : 'var(--rule2)';
+    return `<div style="display:flex;gap:9px;margin-bottom:10px;position:relative">
+      <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;width:18px">
+        <div style="width:18px;height:18px;border-radius:50%;background:${bg};border:1px solid ${border};display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${iconColor};flex-shrink:0">${icon}</div>
+        <div style="width:1px;flex:1;background:var(--rule);margin-top:3px;min-height:8px"></div>
+      </div>
+      <div style="flex:1;padding-bottom:4px">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--dim)">${m.y} ${m.q}</span>
+        </div>
+        <div style="font-size:12px;font-weight:500;margin-bottom:2px;color:var(--ink)">${m.title}</div>
+        <div style="font-size:11px;color:var(--sub);line-height:1.5">${m.desc}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('detail-content').innerHTML=`
+    <div class="detail-hdr">
+      <div class="dh-av" style="background:${d.av_bg};color:${d.av_color}">${d.av}</div>
+      <div style="flex:1">
+        <div class="dh-name">${d.name}</div>
+        <div class="dh-full">${d.full}</div>
+        <div class="dh-tags">${tags}<span class="flag-demo" style="margin-left:4px">DEMO</span></div>
+      </div>
+      <div class="dh-stats">${stats}</div>
+    </div>
+    <div class="detail-grid">
+      <div class="card">
+        <div class="ch"><div class="ch-title"><div class="ch-dot" style="background:var(--up)"></div>核心 KPI · FY2025</div><span class="src-tag">${d.note}</span></div>
+        <div style="padding:12px 13px">${kpiBlock}
+          <div style="height:1px;background:var(--rule);margin:10px 0"></div>
+          <div style="font-size:11.5px;font-weight:600;margin-bottom:7px;color:var(--ink)">投资假设追踪</div>${risks}</div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ch-title"><div class="ch-dot" style="background:var(--gold)"></div>业务关键节点</div><span style="font-family:var(--f-mono);font-size:8.5px;color:var(--dim)">✓已达成 ✗待解决 ◌计划中</span></div>
+        <div style="padding:12px 13px;overflow-y:auto">${milestones}</div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ch-title"><div class="ch-dot" style="background:var(--neu)"></div>关键事件 · FY2025 及以来</div></div>
+        <div style="padding:12px 13px"><div class="tl">${events}</div></div>
+      </div>
+    </div>
+    <div style="margin-top:10px;padding:10px 13px;background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;font-size:11px;color:var(--sub);line-height:1.7">
+      <div><div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">数据来源</div>${d.note}</div>
+      <div><div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">脱敏说明</div>项目名称、具体数字、机构名称已脱敏，量级与相对关系保留。</div>
+      <div><div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">货币</div>USD 统一。CNY÷7.3，HKD×0.128。报告期：FY2025（截至2025-12-31）${id==='epsilon'?' · 注：仅6个月':''}。</div>
+    </div>`;
+}
+
+function toggleKpi(id){
+  const btn = document.getElementById(`kpi-toggle-${id}`);
+  const body = document.getElementById(`kpi-body-${id}`);
+  if(!btn || !body) return;
+  const isOpen = !body.classList.contains('collapsed');
+  if(isOpen){
+    body.style.maxHeight='0'; body.classList.add('collapsed'); btn.classList.remove('open');
+    btn.innerHTML=`<span class="arr">▶</span> 展开原始财务数据（${CO[id].kpis.length} 项）`;
+  } else {
+    body.classList.remove('collapsed'); body.style.maxHeight=(body.scrollHeight+200)+'px'; body.style.opacity='1'; btn.classList.add('open');
+    btn.innerHTML='<span class="arr">▶</span> 收起原始财务数据';
+  }
+}
+
+openDetail('alpha');
+showView('overview');
+</script>
+</body>
+</html>
